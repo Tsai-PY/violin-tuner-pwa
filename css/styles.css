@@ -1339,28 +1339,91 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   手機超精簡高度最佳化（確保 375x667 首屏完整呈現：音名+指針+色條+四弦+開始鍵）
+   iPhone 優先：原生全螢幕單手操作排版（<= 640px）
+   - 頂欄極簡（保留標題與 A4 快捷鍵；教學與設定移至原生底部 Tab Bar）
+   - 調音頁填滿 100dvh 零捲動，四弦鍵與開始鈕位於拇指熱區
+   - 底部固定原生 iOS Tab Bar（含 safe-area-inset-bottom）
    ========================================================================== */
+.stage-privacy-note {
+  display: none;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.ios-tabbar {
+  display: none;
+}
+
 @media (max-width: 640px) {
-  .next-hint-inline {
+  :root {
+    --header-h: 52px;
+    --tabbar-h: 58px;
+  }
+
+  body {
+    padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    overscroll-behavior-y: none;
+  }
+
+  /* 頂欄精簡：把教學與設定交給單手好按的底部 Tab Bar */
+  #btn-open-guide,
+  #btn-open-settings {
     display: none;
   }
 
+  .header-inner {
+    padding: 0 14px;
+  }
+
+  .brand-title {
+    font-size: 17px;
+  }
+
+  .header-pill {
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
   .app-main {
-    padding-top: 8px;
+    padding: 8px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
+  }
+
+  /* iPhone 單頁切換模式：預設只顯示主調音儀表，零捲動 */
+  body[data-mobile-tab="tuner"] .control-deck {
+    display: none;
+  }
+
+  body[data-mobile-tab="deck"] .tuner-stage {
+    display: none;
+  }
+
+  body[data-mobile-tab="tuner"] .workbench-grid {
+    min-height: calc(100dvh - var(--header-h) - var(--tabbar-h) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 18px);
+    align-items: stretch;
   }
 
   .tuner-stage {
-    padding: 10px 12px 12px;
+    padding: 10px 12px 10px;
     gap: 8px;
+    justify-content: space-between;
+    border-radius: var(--radius-lg);
+  }
+
+  .next-hint-inline {
+    display: inline-block;
+    font-size: 14px;
   }
 
   .note-name {
-    font-size: 40px;
+    font-size: 46px;
   }
 
   .gauge-container {
-    max-width: 280px;
+    max-width: 270px;
   }
 
   .metrics-strip {
@@ -1368,11 +1431,86 @@ input:focus-visible {
   }
 
   .string-pad {
-    min-height: 64px;
+    min-height: 66px;
+    padding: 6px 4px;
+  }
+
+  .string-letter {
+    font-size: 24px;
   }
 
   .string-sub {
-    font-size: 13px;
+    font-size: 14px;
+  }
+
+  .btn-primary-cta,
+  .btn-tone-cta {
+    min-height: 54px;
+  }
+
+  .stage-privacy-note {
+    display: block;
+  }
+
+  /* iPhone 14/15/16 及 Pro Max 較高螢幕：放大指針與留白更有餘裕 */
+  @media (min-height: 760px) {
+    .tuner-stage {
+      padding: 14px 14px 14px;
+      gap: 12px;
+    }
+
+    .note-name {
+      font-size: 54px;
+    }
+
+    .gauge-container {
+      max-width: 330px;
+    }
+
+    .string-pad {
+      min-height: 78px;
+    }
+
+    .btn-primary-cta,
+    .btn-tone-cta {
+      min-height: 56px;
+    }
+  }
+
+  /* 原生風格底部 Tab Bar */
+  .ios-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+    padding: 4px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+  }
+
+  .ios-tab-btn {
+    min-height: 50px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 2px 4px;
+  }
+
+  .ios-tab-btn.is-active {
+    color: var(--accent);
+    font-weight: 700;
   }
 }
 

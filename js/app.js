@@ -682,6 +682,27 @@ function bindEvents() {
   $('btn-open-mic-help').addEventListener('click', () => openDialog(dom.micHelpDialog));
   $('btn-open-ios-install').addEventListener('click', () => openDialog(dom.iosInstallDialog));
 
+  // iPhone 底部 Tab Bar 切換與快捷開窗
+  document.querySelectorAll('[data-mobile-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.mobileTab;
+      document.body.dataset.mobileTab = tab;
+      document.querySelectorAll('[data-mobile-tab]').forEach((b) => {
+        const active = b.dataset.mobileTab === tab;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    });
+  });
+
+  document.querySelectorAll('[data-mobile-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.mobileAction === 'guide') openDialog(dom.guideDialog);
+      if (btn.dataset.mobileAction === 'settings') openDialog(dom.settingsDialog);
+    });
+  });
+
   // 所有彈窗關閉鍵＋點擊背景遮罩關閉
   document.querySelectorAll('.app-dialog').forEach((dialog) => {
     dialog.querySelectorAll('[data-close-dialog]').forEach((btn) => {
@@ -776,6 +797,7 @@ function registerServiceWorker() {
 // 初始化
 // ============================================================================
 function init() {
+  document.body.dataset.mobileTab = 'tuner';
   buildGaugeTicks();
   applyTheme(settings.theme);
   updateGaugeToleranceArcs();
