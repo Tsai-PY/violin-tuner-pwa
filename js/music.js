@@ -30,7 +30,7 @@ export const INSTRUMENTS = [
     transposeSemitones: 0,
     minFreq: 150,
     maxFreq: 800,
-    timbre: 'string',
+    timbre: 'violin',
     tuningOrder: ['A4', 'D4', 'G3', 'E5'],
     orderLabel: 'A → D → G → E',
     targets: [
@@ -51,7 +51,7 @@ export const INSTRUMENTS = [
     transposeSemitones: 0,
     minFreq: 100,
     maxFreq: 600,
-    timbre: 'string',
+    timbre: 'viola',
     tuningOrder: ['A4', 'D4', 'G3', 'C3'],
     orderLabel: 'A → D → G → C',
     targets: [
