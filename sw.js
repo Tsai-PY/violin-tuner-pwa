@@ -7,7 +7,7 @@
  * - 新版就緒時不強制中斷調音，交由前端提示「點此更新」。
  */
 
-const CACHE_NAME = 'violin-tuner-pwa-v1.4.1';
+const CACHE_NAME = 'violin-tuner-pwa-v1.5.0';
 const FONT_CACHE_NAME = 'violin-tuner-fonts-v1';
 
 const APP_SHELL = [

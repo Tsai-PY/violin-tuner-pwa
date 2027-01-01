@@ -1935,6 +1935,335 @@ input:focus-visible {
 }
 
 /* ==========================================================================
+   樂器專屬主面板色票（切換樂器即時套用，維持古典美感與 >=4.5:1 高對比）
+   - 小提琴（預設）：雲杉金黃 #F3E2B8 -> #EBCB8B（不變）
+   - 中提琴：紅棕色（#7E3119 -> #5C1F0E）＋象牙／暖金字
+   - 大提琴：深棕色（#462614 -> #2C1509）＋象牙／楓木字
+   - 長笛：銀色底（#E8ECEF -> #C7CFD6）＋黑字
+   - 單簧管：灰黑底（#333539 -> #202226）＋金字
+   - 雙簧管：灰深黑底（#222428 -> #131417）＋金字
+   - 薩克斯風：銅管色底（#E8C66A -> #C89B35）＋黑字
+   ========================================================================== */
+
+/* 中提琴：紅棕色 */
+[data-instrument="viola"] .tuner-stage {
+  background: linear-gradient(180deg, #7E3119 0%, #5C1F0E 100%);
+  border-color: #3E1106;
+  box-shadow:
+    inset 0 0 0 2px #7E3119,
+    inset 0 0 0 3.5px #D9A441,
+    var(--shadow-sm);
+  color: #F5EAD2;
+}
+[data-instrument="viola"] .note-name,
+[data-instrument="viola"] .metric-value { color: #F5EAD2; }
+[data-instrument="viola"] .note-target,
+[data-instrument="viola"] .next-hint-inline,
+[data-instrument="viola"] .colorbar-labels,
+[data-instrument="viola"] .metric-label,
+[data-instrument="viola"] .stage-privacy-note { color: #EBCB8B; }
+[data-instrument="viola"] .metrics-strip {
+  background: #3B1308;
+  border-color: #B9975B;
+}
+[data-instrument="viola"] .mic-status-pill,
+[data-instrument="viola"] .mode-badge,
+[data-instrument="viola"] .status-word {
+  background: #3B1308;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="viola"] .string-pad {
+  background: #48180A;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="viola"] .string-pad .string-sub { color: #EBCB8B; }
+[data-instrument="viola"] .string-pad:hover,
+[data-instrument="viola"] .string-pad.is-active { background: #5B2010; border-color: #EBCB8B; }
+[data-instrument="viola"] .string-pad.is-locked,
+[data-instrument="viola"] .btn-primary-cta {
+  background: #D9A441;
+  color: #171210;
+  border-color: #F3E2B8;
+}
+[data-instrument="viola"] .string-pad.is-locked .string-sub { color: #241A16; }
+[data-instrument="viola"] .btn-tone-cta {
+  background: #48180A;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="viola"] .fhole-ornament path { stroke: #EBCB8B; }
+
+/* 大提琴：深棕色 */
+[data-instrument="cello"] .tuner-stage {
+  background: linear-gradient(180deg, #462614 0%, #2C1509 100%);
+  border-color: #171210;
+  box-shadow:
+    inset 0 0 0 2px #462614,
+    inset 0 0 0 3.5px #B9975B,
+    var(--shadow-sm);
+  color: #F5EAD2;
+}
+[data-instrument="cello"] .note-name,
+[data-instrument="cello"] .metric-value { color: #F5EAD2; }
+[data-instrument="cello"] .note-target,
+[data-instrument="cello"] .next-hint-inline,
+[data-instrument="cello"] .colorbar-labels,
+[data-instrument="cello"] .metric-label,
+[data-instrument="cello"] .stage-privacy-note { color: #E8CFA3; }
+[data-instrument="cello"] .metrics-strip {
+  background: #1E0E06;
+  border-color: #B9975B;
+}
+[data-instrument="cello"] .mic-status-pill,
+[data-instrument="cello"] .mode-badge,
+[data-instrument="cello"] .status-word {
+  background: #1E0E06;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="cello"] .string-pad {
+  background: #241108;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="cello"] .string-pad .string-sub { color: #E8CFA3; }
+[data-instrument="cello"] .string-pad:hover,
+[data-instrument="cello"] .string-pad.is-active { background: #361B0D; border-color: #EBCB8B; }
+[data-instrument="cello"] .string-pad.is-locked,
+[data-instrument="cello"] .btn-primary-cta {
+  background: #D9A441;
+  color: #171210;
+  border-color: #F3E2B8;
+}
+[data-instrument="cello"] .string-pad.is-locked .string-sub { color: #241A16; }
+[data-instrument="cello"] .btn-tone-cta {
+  background: #241108;
+  color: #F5EAD2;
+  border-color: #B9975B;
+}
+[data-instrument="cello"] .fhole-ornament path { stroke: #D9A441; }
+
+/* 長笛：銀色底、黑字 */
+[data-instrument="flute"] .tuner-stage {
+  background: linear-gradient(180deg, #E8ECEF 0%, #C7CFD6 100%);
+  border-color: #4A5560;
+  box-shadow:
+    inset 0 0 0 2px #E8ECEF,
+    inset 0 0 0 3.5px #8D99A6,
+    var(--shadow-sm);
+  color: #111418;
+}
+[data-instrument="flute"] .note-name,
+[data-instrument="flute"] .metric-value { color: #111418; }
+[data-instrument="flute"] .note-target,
+[data-instrument="flute"] .next-hint-inline,
+[data-instrument="flute"] .colorbar-labels,
+[data-instrument="flute"] .metric-label,
+[data-instrument="flute"] .stage-privacy-note { color: #333C45; }
+[data-instrument="flute"] .metrics-strip {
+  background: #F4F6F8;
+  border-color: #7D8A96;
+}
+[data-instrument="flute"] .mic-status-pill,
+[data-instrument="flute"] .mode-badge,
+[data-instrument="flute"] .status-word {
+  background: #232B33;
+  color: #F4F7FA;
+  border-color: #7D8A96;
+}
+[data-instrument="flute"] .string-pad {
+  background: #DCE2E7;
+  color: #111418;
+  border-color: #5A6672;
+}
+[data-instrument="flute"] .string-pad .string-sub { color: #333C45; }
+[data-instrument="flute"] .string-pad:hover,
+[data-instrument="flute"] .string-pad.is-active { background: #F4F6F8; border-color: #232B33; }
+[data-instrument="flute"] .string-pad.is-locked,
+[data-instrument="flute"] .btn-primary-cta {
+  background: #1F262E;
+  color: #F4F7FA;
+  border-color: #7D8A96;
+}
+[data-instrument="flute"] .string-pad.is-locked .string-sub { color: #DCE2E7; }
+[data-instrument="flute"] .btn-tone-cta {
+  background: #DCE2E7;
+  color: #111418;
+  border-color: #4A5560;
+}
+[data-instrument="flute"] .fhole-ornament path { stroke: #5A6672; }
+
+/* 單簧管：灰黑底、金字 */
+[data-instrument="clarinet"] .tuner-stage {
+  background: linear-gradient(180deg, #333539 0%, #202226 100%);
+  border-color: #111214;
+  box-shadow:
+    inset 0 0 0 2px #333539,
+    inset 0 0 0 3.5px #D4AF37,
+    var(--shadow-sm);
+  color: #F0D27A;
+}
+[data-instrument="clarinet"] .note-name,
+[data-instrument="clarinet"] .metric-value { color: #F0D27A; }
+[data-instrument="clarinet"] .note-target,
+[data-instrument="clarinet"] .next-hint-inline,
+[data-instrument="clarinet"] .colorbar-labels,
+[data-instrument="clarinet"] .metric-label,
+[data-instrument="clarinet"] .stage-privacy-note { color: #DFC378; }
+[data-instrument="clarinet"] .metrics-strip {
+  background: #181A1D;
+  border-color: #B9975B;
+}
+[data-instrument="clarinet"] .mic-status-pill,
+[data-instrument="clarinet"] .mode-badge,
+[data-instrument="clarinet"] .status-word {
+  background: #181A1D;
+  color: #F0D27A;
+  border-color: #B9975B;
+}
+[data-instrument="clarinet"] .string-pad {
+  background: #1D1F23;
+  color: #F0D27A;
+  border-color: #B9975B;
+}
+[data-instrument="clarinet"] .string-pad .string-sub { color: #DFC378; }
+[data-instrument="clarinet"] .string-pad:hover,
+[data-instrument="clarinet"] .string-pad.is-active { background: #2C2F35; border-color: #F0D27A; }
+[data-instrument="clarinet"] .string-pad.is-locked,
+[data-instrument="clarinet"] .btn-primary-cta {
+  background: #D4AF37;
+  color: #171210;
+  border-color: #F0D27A;
+}
+[data-instrument="clarinet"] .string-pad.is-locked .string-sub { color: #202226; }
+[data-instrument="clarinet"] .btn-tone-cta {
+  background: #1D1F23;
+  color: #F0D27A;
+  border-color: #B9975B;
+}
+[data-instrument="clarinet"] .fhole-ornament path { stroke: #D4AF37; }
+
+/* 雙簧管：灰深黑底、金字 */
+[data-instrument="oboe"] .tuner-stage {
+  background: linear-gradient(180deg, #222428 0%, #131417 100%);
+  border-color: #0B0C0E;
+  box-shadow:
+    inset 0 0 0 2px #222428,
+    inset 0 0 0 3.5px #D9B343,
+    var(--shadow-sm);
+  color: #F3D882;
+}
+[data-instrument="oboe"] .note-name,
+[data-instrument="oboe"] .metric-value { color: #F3D882; }
+[data-instrument="oboe"] .note-target,
+[data-instrument="oboe"] .next-hint-inline,
+[data-instrument="oboe"] .colorbar-labels,
+[data-instrument="oboe"] .metric-label,
+[data-instrument="oboe"] .stage-privacy-note { color: #E2C675; }
+[data-instrument="oboe"] .metrics-strip {
+  background: #0E0F12;
+  border-color: #B9975B;
+}
+[data-instrument="oboe"] .mic-status-pill,
+[data-instrument="oboe"] .mode-badge,
+[data-instrument="oboe"] .status-word {
+  background: #0E0F12;
+  color: #F3D882;
+  border-color: #B9975B;
+}
+[data-instrument="oboe"] .string-pad {
+  background: #14161A;
+  color: #F3D882;
+  border-color: #B9975B;
+}
+[data-instrument="oboe"] .string-pad .string-sub { color: #E2C675; }
+[data-instrument="oboe"] .string-pad:hover,
+[data-instrument="oboe"] .string-pad.is-active { background: #23262C; border-color: #F3D882; }
+[data-instrument="oboe"] .string-pad.is-locked,
+[data-instrument="oboe"] .btn-primary-cta {
+  background: #D9B343;
+  color: #131417;
+  border-color: #F3D882;
+}
+[data-instrument="oboe"] .string-pad.is-locked .string-sub { color: #1A1C20; }
+[data-instrument="oboe"] .btn-tone-cta {
+  background: #14161A;
+  color: #F3D882;
+  border-color: #B9975B;
+}
+[data-instrument="oboe"] .fhole-ornament path { stroke: #D9B343; }
+
+/* 薩克斯風：銅管色底、黑字 */
+[data-instrument="saxophone"] .tuner-stage {
+  background: linear-gradient(180deg, #E8C66A 0%, #C89B35 100%);
+  border-color: #5C3F0E;
+  box-shadow:
+    inset 0 0 0 2px #E8C66A,
+    inset 0 0 0 3.5px #8F6A1E,
+    var(--shadow-sm);
+  color: #171210;
+}
+[data-instrument="saxophone"] .note-name,
+[data-instrument="saxophone"] .metric-value { color: #171210; }
+[data-instrument="saxophone"] .note-target,
+[data-instrument="saxophone"] .next-hint-inline,
+[data-instrument="saxophone"] .colorbar-labels,
+[data-instrument="saxophone"] .metric-label,
+[data-instrument="saxophone"] .stage-privacy-note { color: #3A2708; }
+[data-instrument="saxophone"] .metrics-strip {
+  background: #F4E4B6;
+  border-color: #7D5B16;
+}
+[data-instrument="saxophone"] .mic-status-pill,
+[data-instrument="saxophone"] .mode-badge,
+[data-instrument="saxophone"] .status-word {
+  background: #241A10;
+  color: #F5EAD2;
+  border-color: #8F6A1E;
+}
+[data-instrument="saxophone"] .string-pad {
+  background: #F1DC9E;
+  color: #171210;
+  border-color: #6E4E14;
+}
+[data-instrument="saxophone"] .string-pad .string-sub { color: #3A2708; }
+[data-instrument="saxophone"] .string-pad:hover,
+[data-instrument="saxophone"] .string-pad.is-active { background: #FAF0CE; border-color: #241A10; }
+[data-instrument="saxophone"] .string-pad.is-locked,
+[data-instrument="saxophone"] .btn-primary-cta {
+  background: #241A10;
+  color: #F5EAD2;
+  border-color: #8F6A1E;
+}
+[data-instrument="saxophone"] .string-pad.is-locked .string-sub { color: #E8CFA3; }
+[data-instrument="saxophone"] .btn-tone-cta {
+  background: #F1DC9E;
+  color: #171210;
+  border-color: #5C3F0E;
+}
+[data-instrument="saxophone"] .fhole-ornament path { stroke: #6E4E14; }
+
+/* 確保深色樂器面板上的狀態字（準音／偏音）仍具高對比 */
+[data-instrument="viola"] .note-readout-header[data-zone="in-tune"] .note-name,
+[data-instrument="cello"] .note-readout-header[data-zone="in-tune"] .note-name,
+[data-instrument="clarinet"] .note-readout-header[data-zone="in-tune"] .note-name,
+[data-instrument="oboe"] .note-readout-header[data-zone="in-tune"] .note-name {
+  color: #74C69D;
+}
+[data-instrument="viola"] .btn-primary-cta[data-active="true"],
+[data-instrument="cello"] .btn-primary-cta[data-active="true"],
+[data-instrument="flute"] .btn-primary-cta[data-active="true"],
+[data-instrument="clarinet"] .btn-primary-cta[data-active="true"],
+[data-instrument="oboe"] .btn-primary-cta[data-active="true"],
+[data-instrument="saxophone"] .btn-primary-cta[data-active="true"] {
+  background: var(--out-of-tune);
+  color: var(--ivory);
+  border-color: var(--varnish-deep);
+}
+
+/* ==========================================================================
    減少動畫偏好設定：關閉所有裝飾與過渡動畫
    ========================================================================== */
 @media (prefers-reduced-motion: reduce) {

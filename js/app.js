@@ -347,6 +347,9 @@ function syncInstrumentMetaUI() {
   const inst = state.instrument;
   const isWind = inst.family === 'winds';
 
+  // 同步切換主調音面板的樂器專屬材質與色票
+  document.documentElement.dataset.instrument = inst.id;
+
   dom.headerInstrumentName.textContent = inst.name;
   dom.deckInstrumentName.textContent = inst.name;
   dom.deckInstrumentMeta.textContent = `${inst.keyLabel}（${inst.summary}）`;
