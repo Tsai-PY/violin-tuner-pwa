@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>小提琴調音器 — 即時四弦調音 PWA</title>
+  <meta name="description" content="打開網頁就能用的小提琴四弦（G3 / D4 / A4 / E5）即時麥克風調音器。支援離線使用，聲音只在裝置上即時分析，不錄音、不上傳。">
+
+  <!-- PWA Manifest & Theme -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#8B3A1E" id="meta-theme-color">
+
+  <!-- iOS / iPadOS Safari PWA Meta -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="小提琴調音器">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- 離線與更新提示條 -->
+  <div id="sw-update-banner" class="toast-banner" role="status" aria-live="polite" hidden>
+    <span>有新版可用，不中斷目前調音。</span>
+    <button type="button" id="btn-sw-update" class="btn-inline-action">點此更新</button>
+  </div>
+
+  <!-- 頂部固定導覽列（<= 64px，含安全區域適配） -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
+          <rect x="1" y="1" width="26" height="26" rx="7" fill="var(--accent)"/>
+          <path d="M7.5 16.5 A7.5 7.5 0 0 1 20.5 16.5" fill="none" stroke="#F8F5EE" stroke-width="2" stroke-linecap="round"/>
+          <path d="M12.2 10.2 A7.5 7.5 0 0 1 15.8 10.2" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="14" y1="18.5" x2="14" y2="9.5" stroke="#F8F5EE" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="14" cy="18.5" r="2.2" fill="#F2C66D"/>
+        </svg>
+        <h1 class="brand-title">小提琴調音器</h1>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-a4-chip" class="header-pill" aria-label="調整基準音 A4 頻率">
+          <span class="tabular-nums" id="header-a4-label">A4 440</span>
+        </button>
+
+        <button type="button" id="btn-open-guide" class="icon-btn" aria-label="開啟調音教學">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.1-2.3 3.7"/>
+            <circle cx="12" cy="17.2" r="0.6" fill="currentColor"/>
+          </svg>
+          <span class="icon-btn-text">教學</span>
+        </button>
+
+        <button type="button" id="btn-open-settings" class="icon-btn" aria-label="開啟設定">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span class="icon-btn-text">設定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <div class="workbench-grid">
+      <!-- 主調音儀表區（首屏核心） -->
+      <section class="tuner-stage" aria-label="即時調音儀表">
+        <!-- 狀態列：收音狀態 + 自動/手動模式 + 下一步建議 -->
+        <div class="stage-meta-row">
+          <div class="mic-status-pill" id="mic-status-pill" data-state="idle">
+            <span class="mic-dot" aria-hidden="true"></span>
+            <span id="mic-status-text">待機中</span>
+          </div>
+
+          <div class="mode-badge" id="mode-badge">自動辨弦</div>
+
+          <div class="next-hint-inline" id="next-hint-inline">建議先調 A4</div>
+        </div>
+
+        <!-- 麥克風錯誤警示列（預設隱藏） -->
+        <div id="mic-error-box" class="alert-box" role="alert" hidden>
+          <div class="alert-content">
+            <strong id="mic-error-title">無法開啟麥克風</strong>
+            <p id="mic-error-desc">請允許瀏覽器存取麥克風權限。</p>
+          </div>
+          <button type="button" id="btn-open-mic-help" class="btn-secondary-sm">開啟教學</button>
+        </div>
+
+        <!-- 大字音名與目標頻率 -->
+        <div class="note-readout-header" id="note-readout-header" data-zone="idle">
+          <div class="note-primary">
+            <span class="note-name" id="display-note">A4</span>
+            <span class="note-target tabular-nums" id="display-target-hz">目標 440.0 Hz</span>
+          </div>
+          <div class="status-word-wrap">
+            <span class="status-word" id="display-status-word">按下開始調音</span>
+          </div>
+        </div>
+
+        <!-- 半圓形精密指針儀表（-50 ~ +50 cents） -->
+        <div class="gauge-container" id="gauge-container" data-zone="idle">
+          <svg class="tuner-gauge-svg" viewBox="0 -6 320 182" role="img" aria-label="音準指針刻度，範圍負五十到正五十音分">
+            <!-- 底軌半圓弧 -->
+            <path class="gauge-track" d="M 32 152 A 128 128 0 0 1 288 152" fill="none" stroke-width="14" stroke-linecap="round"/>
+            <!-- 兩側接近黃區（±15 cents） -->
+            <path id="gauge-close-arc" class="gauge-close-arc" d="" fill="none" stroke-width="14"/>
+            <!-- 中央準音綠區（動態依設定門檻計算） -->
+            <path id="gauge-ok-arc" class="gauge-ok-arc" d="" fill="none" stroke-width="16" stroke-linecap="round"/>
+
+            <!-- 刻度線群組（由 JS 精確繪製 -50 ~ +50） -->
+            <g id="gauge-ticks"></g>
+
+            <!-- 刻度數字 -->
+            <text x="26" y="170" class="gauge-label tabular-nums" text-anchor="middle">-50</text>
+            <text x="72" y="76" class="gauge-label tabular-nums" text-anchor="middle">-25</text>
+            <text x="160" y="9" class="gauge-label gauge-label-center tabular-nums" text-anchor="middle">0</text>
+            <text x="248" y="76" class="gauge-label tabular-nums" text-anchor="middle">+25</text>
+            <text x="294" y="170" class="gauge-label tabular-nums" text-anchor="middle">+50</text>
+
+            <!-- 活動指針（以 160, 152 為圓心旋轉 -78deg ~ +78deg） -->
+            <g id="gauge-needle-group" class="gauge-needle-group" transform="rotate(0 160 152)">
+              <polygon points="156.5,152 163.5,152 161.2,34 158.8,34" class="gauge-needle"/>
+            </g>
+            <!-- 指針軸心 -->
+            <circle cx="160" cy="152" r="10" class="gauge-pivot-outer"/>
+            <circle cx="160" cy="152" r="4.5" class="gauge-pivot-inner"/>
+          </svg>
+        </div>
+
+        <!-- 兒童友善色條：紅 -> 黃 -> 綠 -> 黃 -> 紅 -->
+        <div class="colorbar-wrap" aria-hidden="true">
+          <div class="colorbar-track">
+            <div class="colorbar-center-notch"></div>
+            <div id="colorbar-marker" class="colorbar-marker" style="left: 50%"></div>
+          </div>
+          <div class="colorbar-labels">
+            <span>偏低（轉緊）</span>
+            <span>準</span>
+            <span>偏高（放鬆）</span>
+          </div>
+        </div>
+
+        <!-- 實測 Hz、偏差 cents、轉弦方向文字提示 -->
+        <div class="metrics-strip" id="metrics-strip" data-zone="idle">
+          <div class="metric-cell">
+            <span class="metric-label">實測頻率</span>
+            <strong class="metric-value tabular-nums" id="display-measured-hz">--.- Hz</strong>
+          </div>
+          <div class="metric-cell metric-cell-center">
+            <span class="metric-label">偏差 cents</span>
+            <strong class="metric-value metric-cents tabular-nums" id="display-cents">--</strong>
+          </div>
+          <div class="metric-cell metric-cell-direction">
+            <span class="metric-label">調整方向</span>
+            <strong class="metric-value metric-dir" id="display-direction">請拉空弦</strong>
+          </div>
+        </div>
+
+        <!-- 四弦快速按鈕列（手機版置於首屏免捲動；iPad/桌機版同步可用） -->
+        <div class="strings-bar" role="group" aria-label="小提琴四弦選擇與調音進度">
+          <button type="button" class="string-pad" data-string-id="G3" aria-pressed="false">
+            <span class="string-check" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
+            </span>
+            <span class="string-letter">G</span>
+            <span class="string-sub">4弦 · <span class="tabular-nums" data-freq-for="G3">196.0</span></span>
+          </button>
+
+          <button type="button" class="string-pad" data-string-id="D4" aria-pressed="false">
+            <span class="string-check" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
+            </span>
+            <span class="string-letter">D</span>
+            <span class="string-sub">3弦 · <span class="tabular-nums" data-freq-for="D4">293.7</span></span>
+          </button>
+
+          <button type="button" class="string-pad is-recommended" data-string-id="A4" aria-pressed="false">
+            <span class="string-check" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
+            </span>
+            <span class="string-letter">A</span>
+            <span class="string-sub">2弦 · <span class="tabular-nums" data-freq-for="A4">440.0</span></span>
+          </button>
+
+          <button type="button" class="string-pad" data-string-id="E5" aria-pressed="false">
+            <span class="string-check" aria-hidden="true">
+              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
+            </span>
+            <span class="string-letter">E</span>
+            <span class="string-sub">1弦 · <span class="tabular-nums" data-freq-for="E5">659.3</span></span>
+          </button>
+        </div>
+
+        <!-- 主要操作列：開始／停止調音 + 播放參考音（52px 高度） -->
+        <div class="primary-actions">
+          <button type="button" id="btn-toggle-mic" class="btn-primary-cta" data-active="false">
+            <svg id="icon-mic-on" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="2" width="6" height="12" rx="3"/>
+              <path d="M5 10a7 7 0 0 0 14 0"/>
+              <line x1="12" y1="17" x2="12" y2="22"/>
+              <line x1="8" y1="22" x2="16" y2="22"/>
+            </svg>
+            <svg id="icon-mic-stop" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="6" width="12" height="12" rx="2.5"/>
+            </svg>
+            <span id="btn-toggle-mic-label">開始調音</span>
+          </button>
+
+          <button type="button" id="btn-play-current-ref" class="btn-tone-cta" data-playing="false" aria-label="播放目前弦的參考音">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+              <path d="M18.8 5.8a9 9 0 0 1 0 12.4"/>
+            </svg>
+            <span id="btn-play-ref-label">播 A4 音</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 右側（手機為下方）輔助控制台 -->
+      <aside class="control-deck" aria-label="調音控制與參考音">
+        <!-- 1. 四弦進度與手動鎖弦提示 -->
+        <section class="deck-section">
+          <div class="section-head">
+            <h2>調音進度（A → D → G → E）</h2>
+            <button type="button" id="btn-reset-progress" class="btn-text-action">重置進度</button>
+          </div>
+          <p class="section-note" id="progress-summary">點選上方弦名可手動鎖定目標弦，再點一次恢復自動辨弦。</p>
+          <div class="progress-chips" id="progress-chips">
+            <span class="progress-chip" data-progress-id="A4">A4 未調</span>
+            <span class="progress-chip" data-progress-id="D4">D4 未調</span>
+            <span class="progress-chip" data-progress-id="G3">G3 未調</span>
+            <span class="progress-chip" data-progress-id="E5">E5 未調</span>
+          </div>
+        </section>
+
+        <!-- 2. 參考音播放面板 -->
+        <section class="deck-section">
+          <div class="section-head">
+            <h2>參考音播放</h2>
+            <div class="segmented-control" role="radiogroup" aria-label="參考音播放模式">
+              <button type="button" class="seg-btn is-active" data-ref-mode="3s" aria-checked="true" role="radio">3 秒</button>
+              <button type="button" class="seg-btn" data-ref-mode="continuous" aria-checked="false" role="radio">持續</button>
+            </div>
+          </div>
+
+          <div class="ref-string-buttons" role="group" aria-label="各弦參考音播放">
+            <button type="button" class="ref-play-btn" data-ref-string="G3">播 G3</button>
+            <button type="button" class="ref-play-btn" data-ref-string="D4">播 D4</button>
+            <button type="button" class="ref-play-btn" data-ref-string="A4">播 A4</button>
+            <button type="button" class="ref-play-btn" data-ref-string="E5">播 E5</button>
+          </div>
+
+          <div class="volume-row">
+            <label for="ref-volume-slider">音量</label>
+            <input type="range" id="ref-volume-slider" min="10" max="100" step="5" value="65">
+            <span class="tabular-nums volume-pct" id="ref-volume-label">65%</span>
+          </div>
+
+          <p class="ios-mute-tip">播放時會自動暫停辨識避免誤判。iPhone / iPad 若無聲，請檢查側邊靜音開關。</p>
+        </section>
+
+        <!-- 3. 基準音 A4 快速調整 -->
+        <section class="deck-section">
+          <div class="section-head">
+            <h2>基準音 A4</h2>
+            <span class="tabular-nums a4-current-value" id="deck-a4-value">440 Hz</span>
+          </div>
+          <div class="a4-controls-row">
+            <button type="button" id="btn-a4-minus" class="btn-step" aria-label="降低基準音 1 Hz">−1</button>
+            <div class="a4-presets">
+              <button type="button" class="preset-btn is-active" data-a4-preset="440">440</button>
+              <button type="button" class="preset-btn" data-a4-preset="442">442</button>
+              <button type="button" class="preset-btn" data-a4-preset="443">443</button>
+            </div>
+            <button type="button" id="btn-a4-plus" class="btn-step" aria-label="提高基準音 1 Hz">+1</button>
+          </div>
+        </section>
+
+        <!-- 4. 隱私聲明與 PWA 安裝 -->
+        <section class="deck-section deck-privacy">
+          <div class="privacy-line">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <polyline points="9 12 11 14 15 10"/>
+            </svg>
+            <p><strong>隱私保護：</strong>聲音只在裝置上即時分析，不錄音、不上傳、不存檔。停止或離開頁面即刻關閉麥克風。</p>
+          </div>
+
+          <div class="pwa-actions-row">
+            <button type="button" id="btn-install-pwa" class="btn-secondary-full" hidden>安裝到主畫面</button>
+            <button type="button" id="btn-open-ios-install" class="btn-secondary-full">iPhone / iPad 加入主畫面教學</button>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 設定彈窗 -->
+  <dialog id="settings-dialog" class="app-dialog" aria-labelledby="settings-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h2 id="settings-dialog-title">調音器設定</h2>
+        <button type="button" class="dialog-close-btn" data-close-dialog aria-label="關閉設定">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="setting-group">
+          <label for="setting-a4-input" class="setting-label">基準音 A4（415–466 Hz）</label>
+          <div class="setting-a4-row">
+            <input type="range" id="setting-a4-range" min="415" max="466" step="1" value="440">
+            <input type="number" id="setting-a4-input" min="415" max="466" step="1" value="440" inputmode="numeric" class="setting-number-input tabular-nums">
+          </div>
+          <div class="a4-presets setting-presets">
+            <button type="button" class="preset-btn" data-a4-preset="440">440 Hz（標準）</button>
+            <button type="button" class="preset-btn" data-a4-preset="442">442 Hz（樂團）</button>
+            <button type="button" class="preset-btn" data-a4-preset="443">443 Hz</button>
+          </div>
+          <p class="setting-help">更改基準 A 後，G3 / D4 / A4 / E5 四弦目標頻率將依等比公式同步換算。</p>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">準音門檻（綠燈範圍）</span>
+          <div class="option-grid" id="setting-tolerance-group">
+            <button type="button" class="option-btn" data-tolerance="3">±3 cents（嚴格）</button>
+            <button type="button" class="option-btn is-active" data-tolerance="5">±5 cents（預設）</button>
+            <button type="button" class="option-btn" data-tolerance="8">±8 cents（寬鬆）</button>
+            <button type="button" class="option-btn" data-tolerance="10">±10 cents（初學）</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">指針靈敏度</span>
+          <div class="option-grid option-grid-3" id="setting-sensitivity-group">
+            <button type="button" class="option-btn" data-sensitivity="stable">穩定</button>
+            <button type="button" class="option-btn is-active" data-sensitivity="normal">標準</button>
+            <button type="button" class="option-btn" data-sensitivity="fast">靈敏</button>
+          </div>
+        </div>
+
+        <div class="setting-group setting-toggle-row">
+          <div>
+            <span class="setting-label">調準時震動提示</span>
+            <p class="setting-help">支援震動的裝置在音準進入綠區穩定時震動一下。</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setting-vibrate" checked>
+            <span class="switch-slider" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="setting-group">
+          <span class="setting-label">畫面主題</span>
+          <div class="option-grid" id="setting-theme-group">
+            <button type="button" class="option-btn is-active" data-theme="light">淺色（教室／日間）</button>
+            <button type="button" class="option-btn" data-theme="dark">深色（舞台／低光）</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary-full" data-close-dialog>完成設定</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 調音教學彈窗 -->
+  <dialog id="guide-dialog" class="app-dialog" aria-labelledby="guide-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h2 id="guide-dialog-title">小提琴調音教學</h2>
+        <button type="button" class="dialog-close-btn" data-close-dialog aria-label="關閉教學">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body guide-content">
+        <article class="guide-block">
+          <h3>1. 怎麼拉空弦最準？</h3>
+          <p>將手機或 iPad 放在譜架或桌面靠近琴身，按「開始調音」後，用均勻速度拉出平穩長音（約 2 秒），避免大力壓弦或撥弦太短，讓指針穩定顯示。</p>
+        </article>
+
+        <article class="guide-block">
+          <h3>2. 建議調音順序：A → D → G → E</h3>
+          <p>先定好 2 弦 <strong>A4（440 Hz）</strong>，再依五度關係往下調 3 弦 D4、4 弦 G3，最後調最細的 1 弦 E5。全部調完後建議再回頭檢查一次 A 弦。</p>
+        </article>
+
+        <article class="guide-block">
+          <h3>3. 微調螺絲 vs. 弦鈕（Peg）</h3>
+          <ul>
+            <li><strong>偏差在 ±30 cents 以內：</strong>優先使用拉弦板上的<strong>微調螺絲</strong>，順時針轉緊音變高、逆時針放鬆音變低，安全又精準。</li>
+            <li><strong>走音超過半音（大幅偏低或偏高）：</strong>才使用琴頭<strong>弦鈕</strong>。轉動弦鈕時請先稍微放鬆再慢慢往內推並轉緊，避免滑弦。</li>
+            <li><strong>走音嚴重時：</strong>請點選畫面上的 G / D / A / E 按鈕手動鎖定目標弦，避免自動跳到別條弦。</li>
+          </ul>
+        </article>
+
+        <article class="guide-block guide-warning">
+          <h3>4. E 弦小心斷弦！</h3>
+          <p>E 弦最細、張力最高。若指針一直停在偏低卻覺得弦已經很緊，<strong>請先停下來播一次 E5 參考音比對</strong>，切勿一口氣猛轉弦鈕，以免拉斷琴弦。</p>
+        </article>
+
+        <article class="guide-block">
+          <h3>5. cents 偏差對照（A4 = 440 Hz）</h3>
+          <div class="table-scroll">
+            <table class="cents-table">
+              <thead>
+                <tr>
+                  <th>偏差</th>
+                  <th>A 弦約略頻率</th>
+                  <th>聽覺感受與建議</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="tabular-nums">-50 cents</td><td class="tabular-nums">427.5 Hz</td><td>低四分之一音，明顯偏低</td></tr>
+                <tr><td class="tabular-nums">-15 cents</td><td class="tabular-nums">436.2 Hz</td><td>略偏低，微調轉緊</td></tr>
+                <tr><td class="tabular-nums">±5 cents</td><td class="tabular-nums">438.7–441.3 Hz</td><td>準的範圍（綠燈）</td></tr>
+                <tr><td class="tabular-nums">+15 cents</td><td class="tabular-nums">443.8 Hz</td><td>略偏高，微調放鬆</td></tr>
+                <tr><td class="tabular-nums">+50 cents</td><td class="tabular-nums">452.9 Hz</td><td>高四分之一音，明顯偏高</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary-full" data-close-dialog>我知道了</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 麥克風權限教學彈窗 -->
+  <dialog id="mic-help-dialog" class="app-dialog" aria-labelledby="mic-help-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h2 id="mic-help-title">如何開啟麥克風權限</h2>
+        <button type="button" class="dialog-close-btn" data-close-dialog aria-label="關閉權限教學">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body guide-content">
+        <article class="guide-block">
+          <h3>iPhone / iPad（Safari）</h3>
+          <ol>
+            <li>點網址列左側的「大小 / 網頁設定」圖示 → 選擇「網站設定」→ 將「麥克風」改為「允許」。</li>
+            <li>或前往 iOS「設定」→「Safari」→「麥克風」確認未設為拒絕。</li>
+            <li>若從主畫面圖示開啟時因 iOS 版本限制無法使用麥克風，請改用 Safari 瀏覽器直接開啟本頁調音。</li>
+          </ol>
+        </article>
+
+        <article class="guide-block">
+          <h3>Android（Chrome）</h3>
+          <ol>
+            <li>點網址列左側鎖頭或設定圖示 → 點選「權限」→ 開啟「麥克風」。</li>
+            <li>重新整理頁面後再按「開始調音」。</li>
+          </ol>
+        </article>
+
+        <article class="guide-block">
+          <h3>筆電 / 桌機瀏覽器</h3>
+          <p>點擊網址列左側的權限圖示，將麥克風設為「允許」，並確認系統設定已選擇正確的麥克風輸入裝置。</p>
+        </article>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary-full" data-close-dialog>回到調音器</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- iOS 加入主畫面教學彈窗 -->
+  <dialog id="ios-install-dialog" class="app-dialog" aria-labelledby="ios-install-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h2 id="ios-install-title">iPhone / iPad 加入主畫面</h2>
+        <button type="button" class="dialog-close-btn" data-close-dialog aria-label="關閉加入主畫面教學">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body guide-content">
+        <p>加入主畫面後可全螢幕啟動，並支援離線開啟調音：</p>
+        <ol class="install-steps">
+          <li>請使用 <strong>Safari</strong> 瀏覽器開啟此小提琴調音器網頁。</li>
+          <li>點擊畫面底部（iPad 為右上角）的<strong>「分享」按鈕</strong>（方框加上向上箭頭）。</li>
+          <li>在選單中往下滑，點選<strong>「加入主畫面」</strong>。</li>
+          <li>確認名稱為「小提琴調音器」，點擊右上角<strong>「新增」</strong>即完成。</li>
+        </ol>
+        <p class="setting-help">提醒：少數舊版 iOS 在主畫面全螢幕模式下對麥克風權限較嚴格；若遇無法收音，改回 Safari 分頁開啟即可正常使用。</p>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary-full" data-close-dialog>了解，返回調音</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
