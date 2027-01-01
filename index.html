@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>樂器調音器 — 即時四弦調音 PWA</title>
-  <meta name="description" content="打開網頁就能用的小提琴四弦（G3 / D4 / A4 / E5）即時麥克風調音器。支援離線使用，聲音只在裝置上即時分析，不錄音、不上傳。">
+  <title>樂器調音器 — 弦樂與木管即時調音 PWA</title>
+  <meta name="description" content="支援小提琴、中提琴、大提琴、長笛、單簧管、雙簧管、薩克斯風的即時麥克風調音器。離線可用，聲音只在裝置上即時分析，不錄音、不上傳。">
 
   <!-- PWA Manifest & Theme -->
   <link rel="manifest" href="./manifest.webmanifest">
@@ -39,6 +39,12 @@
           <circle cx="14" cy="18.5" r="2.2" fill="#F2C66D"/>
         </svg>
         <h1 class="brand-title">樂器調音器</h1>
+        <button type="button" id="btn-open-instrument" class="instrument-trigger" aria-label="切換調音樂器種類">
+          <span id="header-instrument-name">小提琴</span>
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="5 8 10 13 15 8"/>
+          </svg>
+        </button>
       </div>
 
       <div class="header-actions">
@@ -139,9 +145,9 @@
             <div id="colorbar-marker" class="colorbar-marker" style="left: 50%"></div>
           </div>
           <div class="colorbar-labels">
-            <span>偏低（轉緊）</span>
+            <span id="colorbar-low-label">偏低（轉緊）</span>
             <span>準</span>
-            <span>偏高（放鬆）</span>
+            <span id="colorbar-high-label">偏高（放鬆）</span>
           </div>
         </div>
 
@@ -161,40 +167,8 @@
           </div>
         </div>
 
-        <!-- 四弦快速按鈕列（手機版置於首屏免捲動；iPad/桌機版同步可用） -->
-        <div class="strings-bar" role="group" aria-label="小提琴四弦選擇與調音進度">
-          <button type="button" class="string-pad" data-string-id="G3" aria-pressed="false">
-            <span class="string-check" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
-            </span>
-            <span class="string-letter">G</span>
-            <span class="string-sub">4弦 · <span class="tabular-nums" data-freq-for="G3">196.0</span></span>
-          </button>
-
-          <button type="button" class="string-pad" data-string-id="D4" aria-pressed="false">
-            <span class="string-check" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
-            </span>
-            <span class="string-letter">D</span>
-            <span class="string-sub">3弦 · <span class="tabular-nums" data-freq-for="D4">293.7</span></span>
-          </button>
-
-          <button type="button" class="string-pad is-recommended" data-string-id="A4" aria-pressed="false">
-            <span class="string-check" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
-            </span>
-            <span class="string-letter">A</span>
-            <span class="string-sub">2弦 · <span class="tabular-nums" data-freq-for="A4">440.0</span></span>
-          </button>
-
-          <button type="button" class="string-pad" data-string-id="E5" aria-pressed="false">
-            <span class="string-check" aria-hidden="true">
-              <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
-            </span>
-            <span class="string-letter">E</span>
-            <span class="string-sub">1弦 · <span class="tabular-nums" data-freq-for="E5">659.3</span></span>
-          </button>
-        </div>
+        <!-- 四個快速目標音按鈕列（弦樂為四弦空弦、木管為常用對音） -->
+        <div class="strings-bar" id="strings-bar" role="group" aria-label="目標音選擇與調音進度"></div>
 
         <!-- 主要操作列：開始／停止調音 + 播放參考音（54px 高度） -->
         <div class="primary-actions">
@@ -225,21 +199,28 @@
         <p class="stage-privacy-note">聲音只在裝置上即時分析，不錄音、不上傳、不存檔。</p>
       </section>
 
-      <!-- 右側（手機為下方）輔助控制台 -->
+      <!-- 右側（手機為下方／參考音分頁）輔助控制台 -->
       <aside class="control-deck" aria-label="調音控制與參考音">
-        <!-- 1. 四弦進度與手動鎖弦提示 -->
+        <!-- 0. 樂器種類快速切換列 -->
         <section class="deck-section">
           <div class="section-head">
-            <h2>調音進度（A → D → G → E）</h2>
+            <h2>目前樂器</h2>
+            <button type="button" id="btn-deck-switch-instrument" class="btn-text-action">切換樂器</button>
+          </div>
+          <div class="current-instrument-row">
+            <strong id="deck-instrument-name">小提琴</strong>
+            <span id="deck-instrument-meta">C 調 · 四弦（G3 · D4 · A4 · E5）</span>
+          </div>
+        </section>
+
+        <!-- 1. 調音進度與手動鎖定提示 -->
+        <section class="deck-section">
+          <div class="section-head">
+            <h2 id="progress-section-title">調音進度（A → D → G → E）</h2>
             <button type="button" id="btn-reset-progress" class="btn-text-action">重置進度</button>
           </div>
-          <p class="section-note" id="progress-summary">點選上方弦名可手動鎖定目標弦，再點一次恢復自動辨弦。</p>
-          <div class="progress-chips" id="progress-chips">
-            <span class="progress-chip" data-progress-id="A4">A4 未調</span>
-            <span class="progress-chip" data-progress-id="D4">D4 未調</span>
-            <span class="progress-chip" data-progress-id="G3">G3 未調</span>
-            <span class="progress-chip" data-progress-id="E5">E5 未調</span>
-          </div>
+          <p class="section-note" id="progress-summary">點選上方目標音可手動鎖定，再點一次恢復自動辨識。</p>
+          <div class="progress-chips" id="progress-chips"></div>
         </section>
 
         <!-- 2. 參考音播放面板 -->
@@ -252,12 +233,7 @@
             </div>
           </div>
 
-          <div class="ref-string-buttons" role="group" aria-label="各弦參考音播放">
-            <button type="button" class="ref-play-btn" data-ref-string="G3">播 G3</button>
-            <button type="button" class="ref-play-btn" data-ref-string="D4">播 D4</button>
-            <button type="button" class="ref-play-btn" data-ref-string="A4">播 A4</button>
-            <button type="button" class="ref-play-btn" data-ref-string="E5">播 E5</button>
-          </div>
+          <div class="ref-string-buttons" id="ref-string-buttons" role="group" aria-label="各目標參考音播放"></div>
 
           <div class="volume-row">
             <label for="ref-volume-slider">音量</label>
@@ -341,6 +317,34 @@
       <span>設定</span>
     </button>
   </nav>
+
+  <!-- 樂器選擇彈窗 -->
+  <dialog id="instrument-dialog" class="app-dialog" aria-labelledby="instrument-dialog-title">
+    <div class="dialog-shell">
+      <div class="dialog-header">
+        <h2 id="instrument-dialog-title">選擇調音樂器</h2>
+        <button type="button" class="dialog-close-btn" data-close-dialog aria-label="關閉樂器選擇">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="dialog-body" id="instrument-list-body">
+        <div class="instrument-group">
+          <h3 class="instrument-group-title">弦樂器（四弦空弦）</h3>
+          <div class="instrument-grid" id="instrument-grid-strings"></div>
+        </div>
+
+        <div class="instrument-group">
+          <h3 class="instrument-group-title">木管樂器（十二平均律＋移調顯示）</h3>
+          <div class="instrument-grid" id="instrument-grid-winds"></div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-primary-full" data-close-dialog>完成選擇</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 設定彈窗 -->
   <dialog id="settings-dialog" class="app-dialog" aria-labelledby="settings-dialog-title">
@@ -448,7 +452,16 @@
         </article>
 
         <article class="guide-block">
-          <h3>5. cents 偏差對照（A4 = 440 Hz）</h3>
+          <h3>5. 木管樂器調音重點（長笛／單簧管／雙簧管／薩克斯風）</h3>
+          <ul>
+            <li><strong>先暖管再調音：</strong>吹奏前請先吹暖樂器 2–3 分鐘，冷管時音高通常會偏低。</li>
+            <li><strong>音偏低 → 推入；音偏高 → 拉出：</strong>長笛調整吹口管、單簧管調整調音管（Barrel）、雙簧管微調竹片插入深度、薩克斯風調整吹嘴於軟木上的位置。</li>
+            <li><strong>移調樂器對照：</strong>B♭ 單簧管（記譜 B4 = 實音 A4）與 E♭ 中音薩克斯風（記譜 F♯4 = 實音 A4）畫面會同時標示記譜音與實音，方便跟樂團基準音對齊。</li>
+          </ul>
+        </article>
+
+        <article class="guide-block">
+          <h3>6. cents 偏差對照（A4 = 440 Hz）</h3>
           <div class="table-scroll">
             <table class="cents-table">
               <thead>

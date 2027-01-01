@@ -1,16 +1,20 @@
 /**
- * 小提琴調音器 PWA 主控制模組
+ * 樂器調音器 PWA 主控制模組
+ * 支援 7 種樂器：小提琴、中提琴、大提琴、長笛、單簧管、雙簧管、薩克斯風
  */
 
 import {
   A4_MAX,
   A4_MIN,
   classifyTuning,
+  findNearestChromaticNote,
   findNearestString,
   formatCents,
   freqToCents,
+  getInstrumentById,
   getNextRecommendedString,
-  getStringsForA4,
+  getTargetsForInstrument,
+  INSTRUMENTS,
 } from './music.js';
 import { detectPitchYIN, PitchSmoother } from './yin.js';
 import { loadSettings, saveSettings } from './storage.js';
@@ -23,19 +27,30 @@ const settings = loadSettings();
 const audioEngine = new AudioEngine();
 const smoother = new PitchSmoother(settings.sensitivity);
 
+const initialInstrument = getInstrumentById(settings.instrumentId);
+
 const state = {
-  strings: getStringsForA4(settings.a4Hz),
-  lockedStringId: null, // null = 自動辨弦；'G3' | 'D4' | 'A4' | 'E5' = 手動鎖弦
-  activeStringId: 'A4', // 畫面目前聚焦的弦
-  tunedMap: { G3: false, D4: false, A4: false, E5: false },
+  instrument: initialInstrument,
+  targets: getTargetsForInstrument(initialInstrument.id, settings.a4Hz),
+  lockedTargetId: null, // null = 自動辨識；string id = 手動鎖定某目標音
+  activeTargetId: initialInstrument.tuningOrder[0],
+  tunedMap: createEmptyTunedMap(initialInstrument),
   inTuneSince: null,
-  lastVibratedStringId: null,
+  lastVibratedKey: null,
   lastGoodFrameAt: 0,
   rafId: null,
   lastRenderAt: 0,
   deferredInstallPrompt: null,
   waitingWorker: null,
 };
+
+function createEmptyTunedMap(inst) {
+  const map = {};
+  for (const t of inst.targets) {
+    map[t.id] = false;
+  }
+  return map;
+}
 
 // ============================================================================
 // DOM 參照
@@ -46,7 +61,10 @@ const dom = {
   metaThemeColor: $('meta-theme-color'),
   swUpdateBanner: $('sw-update-banner'),
   btnSwUpdate: $('btn-sw-update'),
+  headerInstrumentName: $('header-instrument-name'),
   headerA4Label: $('header-a4-label'),
+  deckInstrumentName: $('deck-instrument-name'),
+  deckInstrumentMeta: $('deck-instrument-meta'),
   deckA4Value: $('deck-a4-value'),
 
   micStatusPill: $('mic-status-pill'),
@@ -70,11 +88,19 @@ const dom = {
   gaugeNeedleGroup: $('gauge-needle-group'),
 
   colorbarMarker: $('colorbar-marker'),
+  colorbarLowLabel: $('colorbar-low-label'),
+  colorbarHighLabel: $('colorbar-high-label'),
 
   metricsStrip: $('metrics-strip'),
   displayMeasuredHz: $('display-measured-hz'),
   displayCents: $('display-cents'),
   displayDirection: $('display-direction'),
+
+  stringsBar: $('strings-bar'),
+  progressSectionTitle: $('progress-section-title'),
+  progressSummary: $('progress-summary'),
+  progressChips: $('progress-chips'),
+  refStringButtons: $('ref-string-buttons'),
 
   btnToggleMic: $('btn-toggle-mic'),
   btnToggleMicLabel: $('btn-toggle-mic-label'),
@@ -84,13 +110,15 @@ const dom = {
   btnPlayCurrentRef: $('btn-play-current-ref'),
   btnPlayRefLabel: $('btn-play-ref-label'),
 
-  progressSummary: $('progress-summary'),
   refVolumeSlider: $('ref-volume-slider'),
   refVolumeLabel: $('ref-volume-label'),
 
   btnInstallPwa: $('btn-install-pwa'),
 
   // Dialogs
+  instrumentDialog: $('instrument-dialog'),
+  instrumentGridStrings: $('instrument-grid-strings'),
+  instrumentGridWinds: $('instrument-grid-winds'),
   settingsDialog: $('settings-dialog'),
   guideDialog: $('guide-dialog'),
   micHelpDialog: $('mic-help-dialog'),
@@ -138,7 +166,7 @@ function buildGaugeTicks() {
     const isCenter = c === 0;
     const isMajor = c % 25 === 0 || Math.abs(c) === 15;
     const innerR = isCenter ? GAUGE_R - 20 : isMajor ? GAUGE_R - 16 : GAUGE_R - 10;
-    const outerR = GAUGE_R + 7;
+    const outerR = isCenter ? GAUGE_R + 6 : GAUGE_R + 7;
 
     const p1 = polarToCartesian(GAUGE_CX, GAUGE_CY, innerR, deg);
     const p2 = polarToCartesian(GAUGE_CX, GAUGE_CY, outerR, deg);
@@ -170,19 +198,168 @@ function setNeedleCents(cents) {
   const angle = centsToAngleDeg(cents);
   dom.gaugeNeedleGroup.setAttribute('transform', `rotate(${angle.toFixed(2)} ${GAUGE_CX} ${GAUGE_CY})`);
 
-  // 同步更新兒童色條標記位置（0% ~ 100%）
   const clamped = Math.max(-50, Math.min(50, cents));
   const pct = ((clamped + 50) / 100) * 100;
   dom.colorbarMarker.style.left = `${pct.toFixed(1)}%`;
 }
 
 // ============================================================================
-// UI 同步與繪製
+// 樂器 UI 渲染與切換
 // ============================================================================
-function getStringById(id) {
-  return state.strings.find((s) => s.id === id) || state.strings[2];
+function getTargetById(id) {
+  return state.targets.find((t) => t.id === id) || state.targets[0];
 }
 
+function formatTargetSubtext(target) {
+  if (target.concertLabel) {
+    return `${target.concertLabel} · ${target.freq.toFixed(1)} Hz`;
+  }
+  return `目標 ${target.freq.toFixed(1)} Hz`;
+}
+
+function renderInstrumentDialog() {
+  dom.instrumentGridStrings.innerHTML = '';
+  dom.instrumentGridWinds.innerHTML = '';
+
+  for (const inst of INSTRUMENTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'instrument-option';
+    btn.dataset.instrumentId = inst.id;
+    const isActive = inst.id === state.instrument.id;
+    if (isActive) btn.classList.add('is-active');
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+
+    btn.innerHTML = `
+      <span class="instrument-option-main">
+        <span class="instrument-option-name">${inst.name}</span>
+        <span class="instrument-option-meta">${inst.keyLabel} · ${inst.summary}</span>
+      </span>
+      <span class="instrument-option-badge">${isActive ? '使用中' : '選擇'}</span>
+    `;
+
+    btn.addEventListener('click', () => {
+      selectInstrument(inst.id);
+      closeDialog(dom.instrumentDialog);
+    });
+
+    if (inst.family === 'strings') {
+      dom.instrumentGridStrings.appendChild(btn);
+    } else {
+      dom.instrumentGridWinds.appendChild(btn);
+    }
+  }
+}
+
+function renderTargetControls() {
+  // 1. 主畫面四格目標鍵
+  dom.stringsBar.innerHTML = '';
+  for (const t of state.targets) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'string-pad';
+    btn.dataset.stringId = t.id;
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = `
+      <span class="string-check" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 8.5 6.5 12 13 4.5"/></svg>
+      </span>
+      <span class="string-letter">${t.shortName}</span>
+      <span class="string-sub">${t.subLabel} · <span class="tabular-nums" data-freq-for="${t.id}">${t.freq.toFixed(1)}</span></span>
+    `;
+    btn.addEventListener('click', () => handleTargetPadClick(t.id));
+    dom.stringsBar.appendChild(btn);
+  }
+
+  // 2. 進度 Chips（依建議順序排列）
+  dom.progressChips.innerHTML = '';
+  for (const id of state.instrument.tuningOrder) {
+    const t = getTargetById(id);
+    const span = document.createElement('span');
+    span.className = 'progress-chip';
+    span.dataset.progressId = t.id;
+    span.textContent = `${t.shortName} 未調`;
+    dom.progressChips.appendChild(span);
+  }
+
+  // 3. 獨立四格參考音播放按鈕
+  dom.refStringButtons.innerHTML = '';
+  for (const t of state.targets) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ref-play-btn';
+    btn.dataset.refString = t.id;
+    btn.textContent = `播 ${t.shortName}`;
+    btn.addEventListener('click', () => handlePlayReference(t.id));
+    dom.refStringButtons.appendChild(btn);
+  }
+}
+
+function selectInstrument(instrumentId) {
+  const inst = getInstrumentById(instrumentId);
+  settings.instrumentId = inst.id;
+  saveSettings(settings);
+
+  audioEngine.stopReferenceTone(true);
+  smoother.reset();
+
+  state.instrument = inst;
+  state.targets = getTargetsForInstrument(inst.id, settings.a4Hz);
+  state.lockedTargetId = null;
+  state.activeTargetId = inst.tuningOrder[0];
+  state.tunedMap = createEmptyTunedMap(inst);
+  state.inTuneSince = null;
+  state.lastVibratedKey = null;
+
+  syncInstrumentMetaUI();
+  renderTargetControls();
+  renderInstrumentDialog();
+  syncStringsAndProgressUI();
+  syncMicStatusUI();
+  setIdleVisual(audioEngine.isListening ? getPromptToPlayText() : '按下開始調音');
+}
+
+function getPromptToPlayText() {
+  return state.instrument.family === 'winds' ? '請吹長音靠近麥克風' : '請拉長音靠近麥克風';
+}
+
+function getIdleDirectionText() {
+  return state.instrument.family === 'winds' ? '請吹長音' : '請拉空弦';
+}
+
+function syncInstrumentMetaUI() {
+  const inst = state.instrument;
+  const isWind = inst.family === 'winds';
+
+  dom.headerInstrumentName.textContent = inst.name;
+  dom.deckInstrumentName.textContent = inst.name;
+  dom.deckInstrumentMeta.textContent = `${inst.keyLabel}（${inst.summary}）`;
+  dom.progressSectionTitle.textContent = isWind
+    ? `常用對音進度（${inst.orderLabel}）`
+    : `調音進度（${inst.orderLabel}）`;
+
+  dom.colorbarLowLabel.textContent = isWind ? '偏低（推入）' : '偏低（轉緊）';
+  dom.colorbarHighLabel.textContent = isWind ? '偏高（拉出）' : '偏高（放鬆）';
+}
+
+function handleTargetPadClick(id) {
+  if (state.lockedTargetId === id) {
+    state.lockedTargetId = null;
+  } else {
+    state.lockedTargetId = id;
+    state.activeTargetId = id;
+  }
+  smoother.reset();
+  state.inTuneSince = null;
+  const focus = getTargetById(state.lockedTargetId || state.activeTargetId);
+  dom.displayNote.textContent = focus.shortName;
+  dom.displayTargetHz.textContent = formatTargetSubtext(focus);
+  syncStringsAndProgressUI();
+}
+
+// ============================================================================
+// UI 同步與繪製
+// ============================================================================
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   dom.metaThemeColor.setAttribute('content', theme === 'dark' ? '#121316' : '#8B3A1E');
@@ -194,37 +371,35 @@ function applyTheme(theme) {
 
 function syncA4UI() {
   const hz = settings.a4Hz;
-  state.strings = getStringsForA4(hz);
+  state.targets = getTargetsForInstrument(state.instrument.id, hz);
 
   dom.headerA4Label.textContent = `A4 ${hz}`;
   dom.deckA4Value.textContent = `${hz} Hz`;
   dom.settingA4Range.value = String(hz);
   dom.settingA4Input.value = String(hz);
 
-  // 更新各弦目標頻率顯示
-  for (const s of state.strings) {
-    document.querySelectorAll(`[data-freq-for="${s.id}"]`).forEach((el) => {
-      el.textContent = s.freq.toFixed(1);
+  for (const t of state.targets) {
+    document.querySelectorAll(`[data-freq-for="${t.id}"]`).forEach((el) => {
+      el.textContent = t.freq.toFixed(1);
     });
   }
 
-  // 更新快捷鍵高亮
   document.querySelectorAll('[data-a4-preset]').forEach((btn) => {
     btn.classList.toggle('is-active', Number(btn.dataset.a4Preset) === hz);
   });
 
-  // 更新目前焦點弦目標顯示
-  const active = getStringById(state.activeStringId);
-  dom.displayTargetHz.textContent = `目標 ${active.freq.toFixed(1)} Hz`;
+  const active = getTargetById(state.lockedTargetId || state.activeTargetId);
+  dom.displayTargetHz.textContent = formatTargetSubtext(active);
 }
 
 function syncStringsAndProgressUI() {
-  const nextId = getNextRecommendedString(state.tunedMap);
+  const inst = state.instrument;
+  const nextId = getNextRecommendedString(state.tunedMap, inst.tuningOrder);
 
   document.querySelectorAll('.string-pad').forEach((pad) => {
     const id = pad.dataset.stringId;
-    const isLocked = state.lockedStringId === id;
-    const isActive = state.activeStringId === id;
+    const isLocked = state.lockedTargetId === id;
+    const isActive = state.activeTargetId === id;
     const isTuned = Boolean(state.tunedMap[id]);
 
     pad.classList.toggle('is-locked', isLocked);
@@ -236,40 +411,52 @@ function syncStringsAndProgressUI() {
 
   document.querySelectorAll('[data-progress-id]').forEach((chip) => {
     const id = chip.dataset.progressId;
+    const target = getTargetById(id);
     const isTuned = Boolean(state.tunedMap[id]);
     chip.classList.toggle('is-tuned', isTuned);
-    chip.textContent = isTuned ? `${id} 已準` : `${id} 未調`;
+    chip.textContent = isTuned ? `${target.shortName} 已準` : `${target.shortName} 未調`;
   });
 
   if (nextId) {
-    dom.nextHintInline.textContent = `建議下一步：${nextId}`;
-    dom.progressSummary.textContent = `依序建議調 ${nextId}。點選上方弦名可手動鎖定目標弦，再點一次恢復自動辨弦。`;
+    const nextTarget = getTargetById(nextId);
+    dom.nextHintInline.textContent = `建議先調 ${nextTarget.shortName}`;
+    dom.progressSummary.textContent =
+      inst.mode === 'chromatic'
+        ? `自動模式可辨識全音域半音（${inst.keyLabel}）；點上方常用音可鎖定單一目標。`
+        : `建議先調 ${nextTarget.shortName}。點選上方目標可手動鎖定，再點一次恢復自動辨識。`;
   } else {
-    dom.nextHintInline.textContent = '四弦皆已調準！';
-    dom.progressSummary.textContent = '太棒了！四條空弦皆已調準，建議再輕拉一次 A4 複查。';
+    dom.nextHintInline.textContent = '常用對音皆已調準！';
+    dom.progressSummary.textContent = `太棒了！${inst.name} 常用音皆已調準，建議再輕吹／輕拉基準音複查。`;
   }
 
-  dom.modeBadge.textContent = state.lockedStringId
-    ? `手動鎖定 ${state.lockedStringId}`
-    : '自動辨弦';
+  if (state.lockedTargetId) {
+    const locked = getTargetById(state.lockedTargetId);
+    dom.modeBadge.textContent = `手動鎖定 ${locked.shortName}`;
+  } else {
+    dom.modeBadge.textContent = inst.mode === 'chromatic' ? '自動全音域' : '自動辨弦';
+  }
 
   syncRefPlayButtonsUI();
 }
 
 function syncRefPlayButtonsUI() {
   const playingId = audioEngine.playingStringId;
-  const focusId = state.lockedStringId || state.activeStringId || 'A4';
+  const focus = getTargetById(state.lockedTargetId || state.activeTargetId);
 
   const isPlayingFocus = Boolean(playingId);
   dom.btnPlayCurrentRef.dataset.playing = isPlayingFocus ? 'true' : 'false';
-  dom.btnPlayRefLabel.textContent = isPlayingFocus
-    ? `停播 ${playingId}`
-    : `播 ${focusId} 音`;
+  if (isPlayingFocus) {
+    const playingTarget = getTargetById(playingId);
+    dom.btnPlayRefLabel.textContent = `停播 ${playingTarget.shortName}`;
+  } else {
+    dom.btnPlayRefLabel.textContent = `播 ${focus.shortName} 音`;
+  }
 
   document.querySelectorAll('.ref-play-btn').forEach((btn) => {
     const id = btn.dataset.refString;
+    const target = getTargetById(id);
     btn.classList.toggle('is-playing', playingId === id);
-    btn.textContent = playingId === id ? `停 ${id}` : `播 ${id}`;
+    btn.textContent = playingId === id ? `停 ${target.shortName}` : `播 ${target.shortName}`;
   });
 }
 
@@ -295,13 +482,15 @@ function syncMicStatusUI() {
 }
 
 function setIdleVisual(message = '按下開始調音') {
-  const focus = getStringById(state.lockedStringId || state.activeStringId);
-  dom.displayNote.textContent = focus.id;
-  dom.displayTargetHz.textContent = `目標 ${focus.freq.toFixed(1)} Hz`;
+  const focus = getTargetById(state.lockedTargetId || state.activeTargetId);
+  dom.displayNote.textContent = focus.shortName;
+  dom.displayTargetHz.textContent = formatTargetSubtext(focus);
   dom.displayStatusWord.textContent = message;
   dom.displayMeasuredHz.textContent = '--.- Hz';
   dom.displayCents.textContent = '--';
-  dom.displayDirection.textContent = audioEngine.isListening ? '請拉長音靠近麥克風' : '請拉空弦';
+  dom.displayDirection.textContent = audioEngine.isListening
+    ? getPromptToPlayText()
+    : getIdleDirectionText();
 
   dom.noteReadoutHeader.dataset.zone = 'idle';
   dom.gaugeContainer.dataset.zone = 'idle';
@@ -310,7 +499,7 @@ function setIdleVisual(message = '按下開始調音') {
 }
 
 // ============================================================================
-// 即時音高偵測迴圈（約 15–20 次/秒更新畫面，避免指針亂跳）
+// 即時音高偵測迴圈（約 18 次/秒更新畫面）
 // ============================================================================
 function startDetectionLoop() {
   if (state.rafId) cancelAnimationFrame(state.rafId);
@@ -323,13 +512,11 @@ function startDetectionLoop() {
 
     state.rafId = requestAnimationFrame(tick);
 
-    // 限制更新頻率在 ~18 Hz（約 55ms 一次），兼顧低延遲與閱讀穩定性
     if (now - state.lastRenderAt < 55) return;
     state.lastRenderAt = now;
 
     syncMicStatusUI();
 
-    // 播放參考音期間自動暫停辨識，防止喇叭回授誤判
     if (audioEngine.isPlayingRef) {
       smoother.reset();
       state.inTuneSince = null;
@@ -341,24 +528,24 @@ function startDetectionLoop() {
     const frame = audioEngine.getTimeDomainData();
     if (!frame) return;
 
-    const lockedString = state.lockedStringId ? getStringById(state.lockedStringId) : null;
-    const targetFreqs = state.strings.map((s) => s.freq);
+    const inst = state.instrument;
+    const lockedTarget = state.lockedTargetId ? getTargetById(state.lockedTargetId) : null;
+    const targetFreqs = state.targets.map((t) => t.freq);
 
     const result = detectPitchYIN(frame.buffer, frame.sampleRate, {
-      minFreq: 150,
-      maxFreq: 800,
+      minFreq: inst.minFreq,
+      maxFreq: inst.maxFreq,
       threshold: 0.15,
       minRms: 0.012,
-      preferredFreq: lockedString ? lockedString.freq : null,
-      targetFreqs,
+      preferredFreq: lockedTarget ? lockedTarget.freq : null,
+      targetFreqs: inst.mode === 'targets' ? targetFreqs : null,
     });
 
     if (!result.freq) {
-      // 靜音或信心不足超過 600ms 才重置提示，避免換弓瞬間閃爍
       if (now - state.lastGoodFrameAt > 600) {
         smoother.reset();
         state.inTuneSince = null;
-        setIdleVisual('請拉長音靠近麥克風');
+        setIdleVisual(getPromptToPlayText());
       }
       return;
     }
@@ -367,22 +554,50 @@ function startDetectionLoop() {
     const smoothedFreq = smoother.pushFrequency(result.freq);
     if (!smoothedFreq) return;
 
-    let targetString;
-    if (lockedString) {
-      targetString = lockedString;
+    let displayNoteText;
+    let displayTargetText;
+    let cents;
+    let matchedTargetId = null;
+    let vibrationKey;
+
+    if (lockedTarget) {
+      displayNoteText = lockedTarget.shortName;
+      displayTargetText = formatTargetSubtext(lockedTarget);
+      cents = freqToCents(smoothedFreq, lockedTarget.freq);
+      matchedTargetId = lockedTarget.id;
+      state.activeTargetId = lockedTarget.id;
+      vibrationKey = lockedTarget.id;
+    } else if (inst.mode === 'chromatic') {
+      const chrom = findNearestChromaticNote(smoothedFreq, settings.a4Hz, inst.transposeSemitones);
+      displayNoteText = chrom.shortName;
+      displayTargetText = chrom.concertLabel
+        ? `${chrom.concertLabel} · ${chrom.freq.toFixed(1)} Hz`
+        : `目標 ${chrom.freq.toFixed(1)} Hz`;
+      cents = chrom.cents;
+      vibrationKey = chrom.id;
+
+      // 若剛好吹到 4 個常用對音之一，順便點亮進度
+      const matchingPreset = state.targets.find((t) => t.semitonesFromA4 === chrom.semitonesFromA4);
+      if (matchingPreset) {
+        matchedTargetId = matchingPreset.id;
+        state.activeTargetId = matchingPreset.id;
+      }
     } else {
-      const nearest = findNearestString(smoothedFreq, state.strings);
+      const nearest = findNearestString(smoothedFreq, state.targets);
       const stableId = smoother.stabilizeStringId(nearest.string.id);
-      targetString = getStringById(stableId);
+      const target = getTargetById(stableId);
+      displayNoteText = target.shortName;
+      displayTargetText = formatTargetSubtext(target);
+      cents = freqToCents(smoothedFreq, target.freq);
+      matchedTargetId = target.id;
+      state.activeTargetId = target.id;
+      vibrationKey = target.id;
     }
 
-    state.activeStringId = targetString.id;
-    const cents = freqToCents(smoothedFreq, targetString.freq);
-    const info = classifyTuning(cents, settings.toleranceCents);
+    const info = classifyTuning(cents, settings.toleranceCents, inst.family);
 
-    // 更新畫面
-    dom.displayNote.textContent = targetString.id;
-    dom.displayTargetHz.textContent = `目標 ${targetString.freq.toFixed(1)} Hz`;
+    dom.displayNote.textContent = displayNoteText;
+    dom.displayTargetHz.textContent = displayTargetText;
     dom.displayStatusWord.textContent = info.statusText;
     dom.displayMeasuredHz.textContent = `${smoothedFreq.toFixed(1)} Hz`;
     dom.displayCents.textContent = `${formatCents(cents)} c`;
@@ -394,22 +609,24 @@ function startDetectionLoop() {
 
     setNeedleCents(cents);
 
-    // 穩定在準音綠區達 650ms 標記該弦已調準並觸發震動
     if (info.zone === 'in-tune') {
       if (!state.inTuneSince) {
         state.inTuneSince = now;
       } else if (now - state.inTuneSince >= 650) {
-        const newlyTuned = !state.tunedMap[targetString.id];
-        state.tunedMap[targetString.id] = true;
-        if (newlyTuned || state.lastVibratedStringId !== targetString.id) {
-          state.lastVibratedStringId = targetString.id;
+        let newlyTuned = false;
+        if (matchedTargetId) {
+          newlyTuned = !state.tunedMap[matchedTargetId];
+          state.tunedMap[matchedTargetId] = true;
+        }
+        if (newlyTuned || state.lastVibratedKey !== vibrationKey) {
+          state.lastVibratedKey = vibrationKey;
           triggerHapticFeedback();
         }
       }
     } else {
       state.inTuneSince = null;
-      if (state.lastVibratedStringId === targetString.id && Math.abs(cents) > settings.toleranceCents + 4) {
-        state.lastVibratedStringId = null;
+      if (state.lastVibratedKey === vibrationKey && Math.abs(cents) > settings.toleranceCents + 4) {
+        state.lastVibratedKey = null;
       }
     }
 
@@ -447,7 +664,7 @@ async function toggleMicrophone() {
     state.inTuneSince = null;
     state.lastGoodFrameAt = performance.now();
     syncMicStatusUI();
-    setIdleVisual('請拉長音靠近麥克風');
+    setIdleVisual(getPromptToPlayText());
     startDetectionLoop();
   } catch (err) {
     syncMicStatusUI();
@@ -488,21 +705,22 @@ function showMicError(err) {
 // ============================================================================
 // 參考音播放控制
 // ============================================================================
-async function handlePlayReference(stringId) {
-  if (audioEngine.playingStringId === stringId) {
+async function handlePlayReference(targetId) {
+  if (audioEngine.playingStringId === targetId) {
     audioEngine.stopReferenceTone(false);
     syncRefPlayButtonsUI();
     syncMicStatusUI();
     return;
   }
 
-  const target = getStringById(stringId);
+  const target = getTargetById(targetId);
   const durationSec = settings.refMode === 'continuous' ? 0 : 3;
 
   try {
     await audioEngine.playReferenceTone(target.id, target.freq, {
       durationSec,
       volume: settings.refVolume,
+      timbre: state.instrument.timbre,
       onEnded: () => {
         syncRefPlayButtonsUI();
         syncMicStatusUI();
@@ -511,7 +729,6 @@ async function handlePlayReference(stringId) {
     syncRefPlayButtonsUI();
     syncMicStatusUI();
   } catch {
-    // 若音訊上下文異常，靜默恢復按鈕狀態
     syncRefPlayButtonsUI();
   }
 }
@@ -525,7 +742,6 @@ function updateA4(newHz) {
   saveSettings(settings);
   syncA4UI();
 
-  // 若正在持續播參考音，即時重播新頻率
   if (audioEngine.playingStringId) {
     const id = audioEngine.playingStringId;
     audioEngine.stopReferenceTone(true);
@@ -555,10 +771,8 @@ function closeDialog(dialogEl) {
 // 事件綁定
 // ============================================================================
 function bindEvents() {
-  // 開始／停止調音
   dom.btnToggleMic.addEventListener('click', toggleMicrophone);
 
-  // 播放目前焦點弦參考音
   dom.btnPlayCurrentRef.addEventListener('click', () => {
     if (audioEngine.playingStringId) {
       audioEngine.stopReferenceTone(false);
@@ -566,35 +780,13 @@ function bindEvents() {
       syncMicStatusUI();
       return;
     }
-    const focusId = state.lockedStringId || state.activeStringId || 'A4';
+    const focusId = state.lockedTargetId || state.activeTargetId || state.targets[0].id;
     handlePlayReference(focusId);
   });
 
-  // 四弦按鈕：點選鎖定，再點一次回自動
-  document.querySelectorAll('.string-pad').forEach((pad) => {
-    pad.addEventListener('click', () => {
-      const id = pad.dataset.stringId;
-      if (state.lockedStringId === id) {
-        state.lockedStringId = null;
-      } else {
-        state.lockedStringId = id;
-        state.activeStringId = id;
-      }
-      smoother.reset();
-      state.inTuneSince = null;
-      const focus = getStringById(state.lockedStringId || state.activeStringId);
-      dom.displayNote.textContent = focus.id;
-      dom.displayTargetHz.textContent = `目標 ${focus.freq.toFixed(1)} Hz`;
-      syncStringsAndProgressUI();
-    });
-  });
-
-  // 獨立四弦參考音按鈕
-  document.querySelectorAll('.ref-play-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      handlePlayReference(btn.dataset.refString);
-    });
-  });
+  // 樂器選擇彈窗觸發
+  $('btn-open-instrument').addEventListener('click', () => openDialog(dom.instrumentDialog));
+  $('btn-deck-switch-instrument').addEventListener('click', () => openDialog(dom.instrumentDialog));
 
   // 參考音模式（3 秒 / 持續）
   document.querySelectorAll('[data-ref-mode]').forEach((btn) => {
@@ -618,14 +810,14 @@ function bindEvents() {
     saveSettings(settings);
   });
 
-  // 重置四弦進度
+  // 重置進度
   $('btn-reset-progress').addEventListener('click', () => {
-    state.tunedMap = { G3: false, D4: false, A4: false, E5: false };
-    state.lastVibratedStringId = null;
+    state.tunedMap = createEmptyTunedMap(state.instrument);
+    state.lastVibratedKey = null;
     syncStringsAndProgressUI();
   });
 
-  // 基準音 A4 調整（主介面與設定共用）
+  // 基準音 A4 調整
   $('btn-a4-minus').addEventListener('click', () => updateA4(settings.a4Hz - 1));
   $('btn-a4-plus').addEventListener('click', () => updateA4(settings.a4Hz + 1));
   $('btn-a4-chip').addEventListener('click', () => openDialog(dom.settingsDialog));
@@ -713,7 +905,6 @@ function bindEvents() {
     });
   });
 
-  // 頁面切背景／回前景：iOS 音訊恢復，離開頁面前立即關閉麥克風
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') {
       audioEngine.resumeIfNeeded();
@@ -728,7 +919,6 @@ function bindEvents() {
     stopTuning();
   });
 
-  // Android / Chrome PWA 安裝提示
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     state.deferredInstallPrompt = e;
@@ -747,7 +937,6 @@ function bindEvents() {
     dom.btnInstallPwa.hidden = true;
   });
 
-  // Service Worker 更新按鈕
   dom.btnSwUpdate.addEventListener('click', () => {
     if (state.waitingWorker) {
       state.waitingWorker.postMessage({ type: 'SKIP_WAITING' });
@@ -756,7 +945,7 @@ function bindEvents() {
 }
 
 // ============================================================================
-// Service Worker 註冊（支援離線快取與溫和更新提示）
+// Service Worker 註冊
 // ============================================================================
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
@@ -788,7 +977,7 @@ function registerServiceWorker() {
         window.location.reload();
       });
     } catch {
-      // 本機非安全環境或停用 SW 時靜默略過
+      // ignore
     }
   });
 }
@@ -801,9 +990,11 @@ function init() {
   buildGaugeTicks();
   applyTheme(settings.theme);
   updateGaugeToleranceArcs();
+  syncInstrumentMetaUI();
+  renderTargetControls();
+  renderInstrumentDialog();
   syncA4UI();
 
-  // 還原設定 UI 狀態
   document.querySelectorAll('#setting-tolerance-group [data-tolerance]').forEach((b) => {
     b.classList.toggle('is-active', Number(b.dataset.tolerance) === settings.toleranceCents);
   });

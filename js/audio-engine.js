@@ -97,8 +97,8 @@ export class AudioEngine {
 
     this.sourceNode = this.audioCtx.createMediaStreamSource(this.stream);
     this.analyser = this.audioCtx.createAnalyser();
-    // 4096 取樣點 @ 48kHz ≈ 85ms，足夠容納 G3 (196Hz) 超過 16 個週期且延遲極低
-    this.analyser.fftSize = 4096;
+    // 4096 @ 48kHz 可穩定偵測至大提琴 C2 (65.4Hz / 55Hz 下限)；高取樣率自動升級 8192
+    this.analyser.fftSize = this.audioCtx.sampleRate > 50000 ? 8192 : 4096;
     this.analyser.smoothingTimeConstant = 0;
 
     this.sourceNode.connect(this.analyser);
@@ -160,10 +160,10 @@ export class AudioEngine {
   }
 
   /**
-   * 播放參考音（溫暖小提琴泛音合成：基頻 + 2/3/4 泛音 + 柔和低通濾波）
+   * 播放參考音（依樂器家族調整泛音音色：弦樂／大提琴／長笛／單簧管／雙簧管／薩克斯風）
    * 播放時 isPlayingRef = true，供主迴圈自動暫停辨識避免喇叭回授誤判
    */
-  async playReferenceTone(stringId, freqHz, { durationSec = 3, volume = 0.65, onEnded } = {}) {
+  async playReferenceTone(stringId, freqHz, { durationSec = 3, volume = 0.65, timbre = 'string', onEnded } = {}) {
     await this.ensureAudioContext();
     this.stopReferenceTone(true);
 
@@ -173,7 +173,8 @@ export class AudioEngine {
     const masterGain = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(Math.min(3200, freqHz * 5.2), now);
+    const cutoffMult = timbre === 'flute' ? 3.2 : timbre === 'oboe' ? 6.0 : 5.0;
+    filter.frequency.setValueAtTime(Math.min(3600, freqHz * cutoffMult), now);
     filter.Q.setValueAtTime(0.8, now);
 
     // 柔和淡入，避免爆音
@@ -184,13 +185,46 @@ export class AudioEngine {
     filter.connect(masterGain);
     masterGain.connect(ctx.destination);
 
-    // 合成基頻與柔和泛音（模擬拉弦音色，讓孩子與初學者更容易聽辨）
-    const harmonics = [
-      { mult: 1, amp: 1.0, type: 'sine' },
-      { mult: 2, amp: 0.36, type: 'sine' },
-      { mult: 3, amp: 0.16, type: 'triangle' },
-      { mult: 4, amp: 0.06, type: 'sine' },
-    ];
+    // 依樂器特性合成柔和易聽辨的泛音組合
+    const timbreMap = {
+      string: [
+        { mult: 1, amp: 1.0, type: 'sine' },
+        { mult: 2, amp: 0.36, type: 'sine' },
+        { mult: 3, amp: 0.16, type: 'triangle' },
+        { mult: 4, amp: 0.06, type: 'sine' },
+      ],
+      cello: [
+        { mult: 1, amp: 1.0, type: 'sine' },
+        { mult: 2, amp: 0.55, type: 'sine' },
+        { mult: 3, amp: 0.25, type: 'triangle' },
+        { mult: 4, amp: 0.12, type: 'sine' },
+      ],
+      flute: [
+        { mult: 1, amp: 1.0, type: 'sine' },
+        { mult: 2, amp: 0.18, type: 'sine' },
+        { mult: 3, amp: 0.05, type: 'sine' },
+      ],
+      clarinet: [
+        // 單簧管奇數泛音較顯著
+        { mult: 1, amp: 1.0, type: 'sine' },
+        { mult: 3, amp: 0.34, type: 'sine' },
+        { mult: 5, amp: 0.12, type: 'sine' },
+      ],
+      oboe: [
+        { mult: 1, amp: 0.85, type: 'sine' },
+        { mult: 2, amp: 0.45, type: 'triangle' },
+        { mult: 3, amp: 0.32, type: 'sine' },
+        { mult: 4, amp: 0.16, type: 'sine' },
+      ],
+      sax: [
+        { mult: 1, amp: 1.0, type: 'sine' },
+        { mult: 2, amp: 0.42, type: 'triangle' },
+        { mult: 3, amp: 0.22, type: 'sine' },
+        { mult: 4, amp: 0.10, type: 'sine' },
+      ],
+    };
+
+    const harmonics = timbreMap[timbre] || timbreMap.string;
 
     const oscillators = harmonics.map((h) => {
       const osc = ctx.createOscillator();

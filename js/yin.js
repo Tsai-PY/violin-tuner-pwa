@@ -138,9 +138,9 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
     if (bestPref) {
       chosen = bestPref;
     }
-  } else {
-    // (B) 自動模式下：檢查是否誤抓到 2 倍泛音（例如 G3 196Hz 誤判為 392Hz）
-    // 若 2 * chosen.tau 也在搜尋範圍內且谷底同樣夠深（<= chosen.cmndf + 0.08 且 < 0.22），優先取基頻
+  } else if (targetFreqs && targetFreqs.length > 0) {
+    // (B) 弦樂空弦模式下：檢查是否誤抓到 2 倍泛音（例如 G3 196Hz 誤判為 392Hz）
+    // 僅在「2 * tau 顯著更接近某條空弦，且其谷底品質夠好」時才切換回基頻
     const doubleTau = chosen.tau * 2;
     if (doubleTau < maxTau) {
       let bestSub = null;
@@ -151,16 +151,11 @@ export function detectPitchYIN(buffer, sampleRate, options = {}) {
         }
       }
       if (bestSub && bestSub.cmndf <= chosen.cmndf + 0.08) {
-        // 若提供四弦清單，檢查基頻是否更接近四弦之一
-        if (targetFreqs && targetFreqs.length > 0) {
-          const fCurr = sampleRate / chosen.tau;
-          const fSub = sampleRate / bestSub.tau;
-          const distCurr = Math.min(...targetFreqs.map((t) => Math.abs(1200 * Math.log2(fCurr / t))));
-          const distSub = Math.min(...targetFreqs.map((t) => Math.abs(1200 * Math.log2(fSub / t))));
-          if (distSub <= distCurr + 30) {
-            chosen = bestSub;
-          }
-        } else {
+        const fCurr = sampleRate / chosen.tau;
+        const fSub = sampleRate / bestSub.tau;
+        const distCurr = Math.min(...targetFreqs.map((t) => Math.abs(1200 * Math.log2(fCurr / t))));
+        const distSub = Math.min(...targetFreqs.map((t) => Math.abs(1200 * Math.log2(fSub / t))));
+        if (distSub + 25 < distCurr) {
           chosen = bestSub;
         }
       }

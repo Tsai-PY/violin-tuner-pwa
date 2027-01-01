@@ -2,9 +2,13 @@
  * 設定值 localStorage 儲存模組
  */
 
+import { DEFAULT_INSTRUMENT_ID, INSTRUMENTS } from './music.js';
+
 const STORAGE_KEY = 'violin_tuner_pwa_settings_v1';
+const VALID_INSTRUMENT_IDS = new Set(INSTRUMENTS.map((i) => i.id));
 
 export const DEFAULT_SETTINGS = {
+  instrumentId: DEFAULT_INSTRUMENT_ID,
   a4Hz: 440,
   toleranceCents: 5,
   sensitivity: 'normal', // 'stable' | 'normal' | 'fast'
@@ -20,6 +24,9 @@ export function loadSettings() {
     if (!raw) return { ...DEFAULT_SETTINGS };
     const parsed = JSON.parse(raw);
     return {
+      instrumentId: VALID_INSTRUMENT_IDS.has(parsed.instrumentId)
+        ? parsed.instrumentId
+        : DEFAULT_SETTINGS.instrumentId,
       a4Hz: clampInt(parsed.a4Hz, 415, 466, DEFAULT_SETTINGS.a4Hz),
       toleranceCents: [3, 5, 8, 10].includes(Number(parsed.toleranceCents))
         ? Number(parsed.toleranceCents)

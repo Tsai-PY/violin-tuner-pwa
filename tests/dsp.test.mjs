@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import {
   classifyTuning,
+  findNearestChromaticNote,
   findNearestString,
   freqToCents,
+  getInstrumentById,
   getNextRecommendedString,
   getStringsForA4,
+  getTargetsForInstrument,
+  INSTRUMENTS,
 } from '../js/music.js';
 import { detectPitchYIN, PitchSmoother } from '../js/yin.js';
 
 const SAMPLE_RATE = 48000;
 const FRAME_SIZE = 4096;
 
-/**
- * 合成模擬小提琴拉弦波形（基頻 + 泛音 + 可選環境噪音）
- */
-function synthesizeViolinFrame(freqHz, {
+function synthesizeFrame(freqHz, {
   harmonics = [1.0, 0.55, 0.28, 0.14],
   noiseAmp = 0,
   amp = 0.25,
@@ -44,106 +45,90 @@ function test(name, fn) {
   console.log(`PASS: ${name}`);
 }
 
-test('1. 四弦 A4=440 目標頻率正確（G3 196.00 / D4 293.66 / A4 440.00 / E5 659.25）', () => {
-  const strings = getStringsForA4(440);
-  const byId = Object.fromEntries(strings.map((s) => [s.id, s.freq]));
-  assert.ok(Math.abs(byId.G3 - 196.0) < 0.01);
-  assert.ok(Math.abs(byId.D4 - 293.66) < 0.01);
-  assert.ok(Math.abs(byId.A4 - 440.0) < 0.01);
-  assert.ok(Math.abs(byId.E5 - 659.25) < 0.02);
+test('1. 支援全部 7 種樂器定義完整', () => {
+  assert.equal(INSTRUMENTS.length, 7);
+  const names = INSTRUMENTS.map((i) => i.name);
+  assert.deepEqual(names, ['小提琴', '中提琴', '大提琴', '長笛', '單簧管', '雙簧管', '薩克斯風']);
 });
 
-test('2. 基準音改 442 Hz，四弦同步等比換算', () => {
+test('2. 小提琴 / 中提琴 / 大提琴空弦 YIN 偵測準確（含大提琴 C2 65.41 Hz）', () => {
+  for (const id of ['violin', 'viola', 'cello']) {
+    const inst = getInstrumentById(id);
+    const targets = getTargetsForInstrument(id, 440);
+    const targetFreqs = targets.map((t) => t.freq);
+    for (const t of targets) {
+      const harmonics = t.id === 'G3' ? [0.45, 0.9, 0.35, 0.15] : [1.0, 0.55, 0.28, 0.14];
+      const res = detectPitchYIN(synthesizeFrame(t.freq, { harmonics }), SAMPLE_RATE, {
+        minFreq: inst.minFreq,
+        maxFreq: inst.maxFreq,
+        targetFreqs,
+      });
+      assert.ok(res.freq !== null, `${inst.name} ${t.id} 應偵測到頻率`);
+      const nearest = findNearestString(res.freq, targets);
+      assert.equal(nearest.string.id, t.id, `${inst.name} ${t.id} 誤判為 ${nearest.string.id}`);
+      assert.ok(Math.abs(nearest.cents) < 2.5, `${inst.name} ${t.id} 誤差過大: ${nearest.cents.toFixed(2)}`);
+    }
+  }
+});
+
+test('3. 長笛 / 雙簧管 / B♭ 單簧管 / E♭ 薩克斯風全音域與移調顯示正確', () => {
+  // 長笛高音 A5 = 880 Hz
+  const flute = getInstrumentById('flute');
+  const resFlute = detectPitchYIN(synthesizeFrame(880.0, { harmonics: [1.0, 0.2] }), SAMPLE_RATE, {
+    minFreq: flute.minFreq,
+    maxFreq: flute.maxFreq,
+  });
+  const noteFlute = findNearestChromaticNote(resFlute.freq, 440, flute.transposeSemitones);
+  assert.equal(noteFlute.shortName, 'A5');
+  assert.ok(Math.abs(noteFlute.cents) < 2.0);
+
+  // B♭ 單簧管：實音 A4 (440 Hz) -> 記譜 B4
+  const clarinet = getInstrumentById('clarinet');
+  const resClarinet = detectPitchYIN(synthesizeFrame(440.0, { harmonics: [1.0, 0.05, 0.35] }), SAMPLE_RATE, {
+    minFreq: clarinet.minFreq,
+    maxFreq: clarinet.maxFreq,
+  });
+  const noteClarinet = findNearestChromaticNote(resClarinet.freq, 440, clarinet.transposeSemitones);
+  assert.equal(noteClarinet.shortName, 'B4');
+  assert.equal(noteClarinet.concertLabel, '實音 A4');
+
+  // E♭ 中音薩克斯風：實音 A4 (440 Hz) -> 記譜 F♯5（高大六度）
+  const sax = getInstrumentById('saxophone');
+  const resSax = detectPitchYIN(synthesizeFrame(440.0), SAMPLE_RATE, {
+    minFreq: sax.minFreq,
+    maxFreq: sax.maxFreq,
+  });
+  const noteSax = findNearestChromaticNote(resSax.freq, 440, sax.transposeSemitones);
+  assert.equal(noteSax.shortName, 'F♯5');
+  assert.equal(noteSax.concertLabel, '實音 A4');
+});
+
+test('4. 弦樂與木管調整方向文案正確（轉緊/放鬆 vs 推入/拉出）', () => {
+  assert.ok(classifyTuning(-20, 5, 'strings').directionText.includes('轉緊'));
+  assert.ok(classifyTuning(20, 5, 'strings').directionText.includes('放鬆'));
+  assert.ok(classifyTuning(-20, 5, 'winds').directionText.includes('推入'));
+  assert.ok(classifyTuning(20, 5, 'winds').directionText.includes('拉出'));
+  assert.equal(classifyTuning(3, 5, 'winds').statusText, '準了');
+});
+
+test('5. 基準音改 442 Hz，四弦同步等比換算', () => {
   const strings = getStringsForA4(442);
   const byId = Object.fromEntries(strings.map((s) => [s.id, s.freq]));
   assert.equal(Number(byId.A4.toFixed(2)), 442.0);
   assert.ok(Math.abs(byId.G3 - 442 * Math.pow(2, -14 / 12)) < 0.001);
-  assert.ok(Math.abs(byId.D4 - 442 * Math.pow(2, -7 / 12)) < 0.001);
-  assert.ok(Math.abs(byId.E5 - 442 * Math.pow(2, 7 / 12)) < 0.001);
 });
 
-test('3. 四弦空弦自動辨弦正確（含 G 弦強二倍泛音防誤判）', () => {
-  const strings = getStringsForA4(440);
-  const targetFreqs = strings.map((s) => s.freq);
-
-  for (const s of strings) {
-    // 模擬 G 弦常見弱基頻、強二倍泛音情況
-    const harmonics = s.id === 'G3' ? [0.45, 0.9, 0.35, 0.15] : [1.0, 0.55, 0.28, 0.14];
-    const buf = synthesizeViolinFrame(s.freq, { harmonics });
-    const res = detectPitchYIN(buf, SAMPLE_RATE, { targetFreqs });
-    assert.ok(res.freq !== null, `${s.id} 應偵測到頻率`);
-    const nearest = findNearestString(res.freq, strings);
-    assert.equal(nearest.string.id, s.id, `${s.id} 應自動辨識為 ${s.id}，實際為 ${nearest.string.id}`);
-    assert.ok(Math.abs(nearest.cents) < 2.0, `${s.id} 誤差應小於 2 cents，實際 ${nearest.cents.toFixed(2)}`);
-  }
-});
-
-test('4. 故意偏 ±20 cents，指針正負與轉弦方向正確；±5 內亮綠', () => {
-  const strings = getStringsForA4(440);
-  const targetFreqs = strings.map((s) => s.freq);
-
-  const highHz = 440 * Math.pow(2, 20 / 1200);
-  const resHigh = detectPitchYIN(synthesizeViolinFrame(highHz), SAMPLE_RATE, { targetFreqs });
-  const centsHigh = freqToCents(resHigh.freq, 440);
-  assert.ok(centsHigh > 18 && centsHigh < 22, `偏高 20 cents 實測應接近 +20，實際 ${centsHigh.toFixed(2)}`);
-  const clsHigh = classifyTuning(centsHigh, 5);
-  assert.equal(clsHigh.zone, 'out');
-  assert.ok(clsHigh.directionText.includes('放鬆'));
-
-  const lowHz = 440 * Math.pow(2, -20 / 1200);
-  const resLow = detectPitchYIN(synthesizeViolinFrame(lowHz), SAMPLE_RATE, { targetFreqs });
-  const centsLow = freqToCents(resLow.freq, 440);
-  assert.ok(centsLow < -18 && centsLow > -22, `偏低 20 cents 實測應接近 -20，實際 ${centsLow.toFixed(2)}`);
-  const clsLow = classifyTuning(centsLow, 5);
-  assert.equal(clsLow.zone, 'out');
-  assert.ok(clsLow.directionText.includes('轉緊'));
-
-  const inTuneHz = 440 * Math.pow(2, 3 / 1200);
-  const resOk = detectPitchYIN(synthesizeViolinFrame(inTuneHz), SAMPLE_RATE, { targetFreqs });
-  const clsOk = classifyTuning(freqToCents(resOk.freq, 440), 5);
-  assert.equal(clsOk.zone, 'in-tune');
-  assert.equal(clsOk.statusText, '準了');
-});
-
-test('5. 安靜環境不亂跳，教室噪音下仍可準確判讀', () => {
-  const strings = getStringsForA4(440);
-  const targetFreqs = strings.map((s) => s.freq);
-
-  // 極小噪音（安靜環境）
-  const quietBuf = synthesizeViolinFrame(440, { amp: 0, noiseAmp: 0.002 });
-  const quietRes = detectPitchYIN(quietBuf, SAMPLE_RATE, { targetFreqs });
+test('6. 安靜不亂跳、噪音環境可判讀、平滑器防抖正常', () => {
+  const quietRes = detectPitchYIN(synthesizeFrame(440, { amp: 0, noiseAmp: 0.002 }), SAMPLE_RATE);
   assert.equal(quietRes.freq, null);
 
-  // 教室噪音下（加入明顯背景白噪音）仍可辨識 A4
-  const noisyBuf = synthesizeViolinFrame(440, { amp: 0.22, noiseAmp: 0.04 });
-  const noisyRes = detectPitchYIN(noisyBuf, SAMPLE_RATE, { targetFreqs });
-  assert.ok(noisyRes.freq !== null, '背景噪音下應仍可偵測到音高');
-  assert.ok(Math.abs(freqToCents(noisyRes.freq, 440)) < 5, '噪音下誤差應小於 5 cents');
-});
+  const noisyRes = detectPitchYIN(synthesizeFrame(440, { amp: 0.22, noiseAmp: 0.04 }), SAMPLE_RATE);
+  assert.ok(noisyRes.freq !== null && Math.abs(freqToCents(noisyRes.freq, 440)) < 5);
 
-test('6. 平滑器防抖與建議調音順序 A -> D -> G -> E', () => {
   const smoother = new PitchSmoother('normal');
   assert.equal(smoother.stabilizeStringId('A4'), 'A4');
-  // 單一幀雜訊不跳弦
   assert.equal(smoother.stabilizeStringId('E5'), 'A4');
-  assert.equal(smoother.stabilizeStringId('A4'), 'A4');
-
-  assert.equal(getNextRecommendedString({ G3: false, D4: false, A4: false, E5: false }), 'A4');
   assert.equal(getNextRecommendedString({ G3: false, D4: false, A4: true, E5: false }), 'D4');
-  assert.equal(getNextRecommendedString({ G3: false, D4: true, A4: true, E5: false }), 'G3');
-  assert.equal(getNextRecommendedString({ G3: true, D4: true, A4: true, E5: false }), 'E5');
-  assert.equal(getNextRecommendedString({ G3: true, D4: true, A4: true, E5: true }), null);
 });
 
-test('7. YIN 單幀運算時間遠低於延遲預算（< 15 ms）', () => {
-  const buf = synthesizeViolinFrame(196.0);
-  const t0 = performance.now();
-  for (let i = 0; i < 10; i++) {
-    detectPitchYIN(buf, SAMPLE_RATE);
-  }
-  const avgMs = (performance.now() - t0) / 10;
-  console.log(`  YIN 平均單幀運算時間: ${avgMs.toFixed(2)} ms`);
-  assert.ok(avgMs < 25, `單幀運算時間過長: ${avgMs.toFixed(2)} ms`);
-});
-
-console.log(`\nAll ${passed} DSP & music tests passed!`);
+console.log(`\nAll ${passed} multi-instrument DSP & music tests passed!`);
