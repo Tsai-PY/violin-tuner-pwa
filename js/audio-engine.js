@@ -1,14 +1,8 @@
+import { pickBestSample } from './samples-manifest.js';
+
 /**
- * Web Audio 麥克風擷取、iOS 音訊解鎖、7 種樂器高擬真聲學參考音與 Wake Lock 模組
+ * Web Audio 麥克風擷取、iOS 音訊解鎖、7 種真實樂器錄音取樣播放（CC0）與備援合成引擎
  * 隱私保證：所有音訊僅在裝置端即時分析，不錄音、不上傳、不存檔。
- *
- * 聲學合成架構（100% 純端點運算、零外部未授權音檔、完全離線可用）：
- * 1. 多諧波 PeriodicWave（提琴 11–12 階諧波、木管依管身聲學比例）
- * 2. 三段樂器琴身／管身共鳴峰濾波（BiquadFilterNode Peaking Formants）
- * 3. 動態低通起音包絡（模擬弓咬弦／舌音起音時高頻由暖轉亮）
- * 4. 弓毛摩擦噪聲（提琴）與氣息／舌音瞬態（木管）低量混入
- * 5. 持續段自然延遲顫音（Vibrato 5–6Hz、±0.4–0.5%，單簧管維持穩定直音）
- * 6. 輕量木質音樂廳殘響（程式生成 0.65s 立體聲脈衝響應 ConvolverNode，濕度 ~20%）
  */
 
 const INSTRUMENT_SYNTH_PROFILES = {
@@ -201,7 +195,7 @@ export class AudioEngine {
     this.timeBuffer = null;
     this.isListening = false;
 
-    // 參考音合成節點、雜訊與木質殘響緩衝
+    // 參考音合成節點、真實取樣快取、雜訊與木質殘響緩衝
     this.refNodes = null;
     this.refTimer = null;
     this.refResumeTimer = null;
@@ -209,6 +203,8 @@ export class AudioEngine {
     this.playingStringId = null;
     this.noiseBuffer = null;
     this.reverbBuffer = null;
+    this.sampleBufferCache = new Map();
+    this.sampleFetchPromises = new Map();
 
     // 螢幕不熄 Wake Lock
     this.wakeLock = null;
@@ -394,11 +390,118 @@ export class AudioEngine {
   }
 
   /**
-   * 播放高擬真樂器參考音（播放時自動暫停麥克風辨識，避免喇叭回授誤判）
+   * 載入並解碼單一真實樂器取樣（MP3），自動快取於記憶體
    */
-  async playReferenceTone(stringId, freqHz, { durationSec = 3, volume = 0.65, timbre = 'violin', onEnded } = {}) {
+  async loadSampleBuffer(url) {
+    if (this.sampleBufferCache.has(url)) {
+      return this.sampleBufferCache.get(url);
+    }
+    if (this.sampleFetchPromises.has(url)) {
+      return this.sampleFetchPromises.get(url);
+    }
+
+    const promise = (async () => {
+      const ctx = await this.ensureAudioContext();
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Sample HTTP ${res.status}`);
+      const arr = await res.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(arr);
+      this.sampleBufferCache.set(url, decoded);
+      return decoded;
+    })();
+
+    this.sampleFetchPromises.set(url, promise);
+    try {
+      return await promise;
+    } finally {
+      this.sampleFetchPromises.delete(url);
+    }
+  }
+
+  /**
+   * 播放參考音：優先使用 CC0 真實樂器錄音取樣（以 playbackRate 精確校準至目標頻率／基準 A4），
+   * 僅在取樣載入失敗時退回合成模擬音並回傳 sourceType: 'synth-fallback' 供畫面標示。
+   */
+  async playReferenceTone(
+    stringId,
+    freqHz,
+    { instrumentId = 'violin', durationSec = 3, volume = 0.65, timbre = 'violin', onEnded } = {}
+  ) {
     await this.ensureAudioContext();
     this.stopReferenceTone(true);
+
+    const samplePick = pickBestSample(instrumentId, freqHz);
+    if (samplePick) {
+      try {
+        const buffer = await this.loadSampleBuffer(samplePick.url);
+        this.playDecodedSample(stringId, buffer, samplePick.playbackRate, {
+          durationSec,
+          volume,
+          onEnded,
+        });
+        return { sourceType: 'sample', url: samplePick.url };
+      } catch {
+        // 真實取樣載入或解碼失敗時，退回備援合成音
+      }
+    }
+
+    this.playSynthFallback(stringId, freqHz, { durationSec, volume, timbre, onEnded });
+    return { sourceType: 'synth-fallback' };
+  }
+
+  /**
+   * 以 Web Audio AudioBufferSourceNode 播放已校準的真實樂器錄音
+   */
+  playDecodedSample(stringId, buffer, playbackRate, { durationSec = 3, volume = 0.65, onEnded } = {}) {
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+
+    const masterGain = ctx.createGain();
+    const outputScale = 0.92;
+    const peakGain = Math.max(0.05, Math.min(1.0, volume * outputScale));
+    masterGain.gain.setValueAtTime(0.0001, now);
+    masterGain.gain.exponentialRampToValueAtTime(peakGain, now + 0.025);
+    masterGain.connect(ctx.destination);
+
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.setValueAtTime(playbackRate, now);
+
+    // 持續模式：在取樣穩定的中段循環播放，確保長音連續不中斷
+    if (durationSec === 0 && buffer.duration > 1.6) {
+      src.loop = true;
+      src.loopStart = 0.55;
+      src.loopEnd = Math.min(2.65, buffer.duration - 0.45);
+    }
+
+    src.connect(masterGain);
+    src.start(now);
+
+    this.refNodes = {
+      stoppableNodes: [src],
+      masterGain,
+      outputScale,
+      releaseSec: 0.16,
+      onEnded,
+    };
+    this.isPlayingRef = true;
+    this.playingStringId = stringId;
+
+    if (durationSec > 0) {
+      const effectiveDurMs = Math.min(
+        durationSec * 1000,
+        Math.max(800, (buffer.duration / playbackRate) * 1000 - 140)
+      );
+      this.refTimer = window.setTimeout(() => {
+        this.stopReferenceTone(false);
+      }, effectiveDurMs);
+    }
+  }
+
+  /**
+   * 備援合成音（僅在真實取樣無法載入時啟用）
+   */
+  playSynthFallback(stringId, freqHz, { durationSec = 3, volume = 0.65, timbre = 'violin', onEnded } = {}) {
 
     const ctx = this.audioCtx;
     const now = ctx.currentTime;

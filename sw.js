@@ -1,13 +1,8 @@
 /**
- * 樂器調音器 Service Worker（支援完整無網路離線使用與字體快取）
- * - App Shell（HTML / CSS / JS / 圖示）：安裝時預先快取，離線優先讀取。
- * - Google Fonts（Cinzel / Playfair Display / Noto Serif TC / Noto Sans TC）：
- *   連網開啟時自動快取樣式與字體檔，離線重開仍保持古典襯線字體；
- *   若尚未快取字體即離線，則依 CSS fallback 顯示 Georgia / Songti TC 襯線體。
- * - 新版就緒時不強制中斷調音，交由前端提示「點此更新」。
+ * 樂器調音器 Service Worker（支援完整無網路離線使用、字體與 22 份 CC0 真實樂器取樣快取）
  */
 
-const CACHE_NAME = 'violin-tuner-pwa-v1.6.0';
+const CACHE_NAME = 'violin-tuner-pwa-v1.7.0';
 const FONT_CACHE_NAME = 'violin-tuner-fonts-v1';
 
 const APP_SHELL = [
@@ -18,12 +13,36 @@ const APP_SHELL = [
   './js/music.js',
   './js/yin.js',
   './js/storage.js',
+  './js/samples-manifest.js',
   './js/audio-engine.js',
   './js/app.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
+  // CC0 真實樂器長音取樣（VSCO 2 CE / VCSL，總計 ~897 KB）
+  './samples/violin_G3.mp3',
+  './samples/violin_E4.mp3',
+  './samples/violin_A4.mp3',
+  './samples/violin_E5.mp3',
+  './samples/viola_C.mp3',
+  './samples/viola_G.mp3',
+  './samples/viola_D.mp3',
+  './samples/viola_A.mp3',
+  './samples/cello_C.mp3',
+  './samples/cello_G.mp3',
+  './samples/cello_D.mp3',
+  './samples/cello_A.mp3',
+  './samples/flute_A3.mp3',
+  './samples/flute_A4.mp3',
+  './samples/clarinet_F3.mp3',
+  './samples/clarinet_Bb3.mp3',
+  './samples/clarinet_F4.mp3',
+  './samples/oboe_F3.mp3',
+  './samples/oboe_Bb3.mp3',
+  './samples/oboe_F4.mp3',
+  './samples/sax_Bb2.mp3',
+  './samples/sax_Bb3.mp3',
 ];
 
 const FONT_ORIGINS = new Set([
@@ -56,7 +75,6 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
 
-  // Google Fonts 樣式與字體檔：快取優先＋背景更新，支援離線呈現古典襯線
   if (FONT_ORIGINS.has(url.origin)) {
     event.respondWith(
       caches.open(FONT_CACHE_NAME).then((cache) =>
@@ -76,7 +94,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 同源 App Shell：離線優先，失敗時退回首頁確保不出現空白頁
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(

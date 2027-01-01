@@ -112,6 +112,7 @@ const dom = {
 
   refVolumeSlider: $('ref-volume-slider'),
   refVolumeLabel: $('ref-volume-label'),
+  refFallbackNotice: $('ref-fallback-notice'),
 
   btnInstallPwa: $('btn-install-pwa'),
 
@@ -736,7 +737,8 @@ async function handlePlayReference(targetId) {
   const durationSec = settings.refMode === 'continuous' ? 0 : 3;
 
   try {
-    await audioEngine.playReferenceTone(target.id, target.freq, {
+    const playRes = await audioEngine.playReferenceTone(target.id, target.freq, {
+      instrumentId: state.instrument.id,
       durationSec,
       volume: settings.refVolume,
       timbre: state.instrument.timbre,
@@ -745,6 +747,9 @@ async function handlePlayReference(targetId) {
         syncMicStatusUI();
       },
     });
+    if (dom.refFallbackNotice) {
+      dom.refFallbackNotice.hidden = playRes?.sourceType !== 'synth-fallback';
+    }
     syncRefPlayButtonsUI();
     syncMicStatusUI();
   } catch {
