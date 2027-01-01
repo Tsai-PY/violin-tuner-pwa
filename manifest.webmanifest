@@ -1,6 +1,6 @@
 {
-  "name": "小提琴調音器",
-  "short_name": "提琴調音",
+  "name": "樂器調音器",
+  "short_name": "樂器調音器",
   "description": "免安裝、離線可用的小提琴四弦（G3 / D4 / A4 / E5）即時麥克風調音器，聲音僅在裝置端分析不上傳。",
   "lang": "zh-Hant",
   "start_url": "./index.html",
