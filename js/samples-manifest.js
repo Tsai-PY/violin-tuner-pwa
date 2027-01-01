@@ -1,5 +1,5 @@
 /**
- * 真實樂器錄音取樣清單（全數經 YIN 實測校準至 A440 基準頻率）
+ * 真實樂器錄音取樣清單（全數經 YIN 實測校準至 A440 基準頻率；三種提琴已去除抖音保持穩定直音）
  * 授權來源：
  * - 小提琴／中提琴／大提琴／長笛／單簧管／雙簧管：VSCO 2 Community Edition (CC0 1.0 Public Domain)
  *   https://github.com/sgossner/VSCO-2-CE
@@ -11,55 +11,55 @@ export const SAMPLE_MANIFEST = {
   "violin": [
     {
       "url": "./samples/violin_G3.mp3",
-      "baseFreqHz": 195.91
+      "baseFreqHz": 196
     },
     {
       "url": "./samples/violin_E4.mp3",
-      "baseFreqHz": 330.11
+      "baseFreqHz": 329.63
     },
     {
       "url": "./samples/violin_A4.mp3",
-      "baseFreqHz": 443.61
+      "baseFreqHz": 440
     },
     {
       "url": "./samples/violin_E5.mp3",
-      "baseFreqHz": 664.55
+      "baseFreqHz": 659.23
     }
   ],
   "viola": [
     {
       "url": "./samples/viola_C.mp3",
-      "baseFreqHz": 130.84
+      "baseFreqHz": 130.81
     },
     {
       "url": "./samples/viola_G.mp3",
-      "baseFreqHz": 196.07
+      "baseFreqHz": 196.01
     },
     {
       "url": "./samples/viola_D.mp3",
-      "baseFreqHz": 293.5
+      "baseFreqHz": 293.66
     },
     {
       "url": "./samples/viola_A.mp3",
-      "baseFreqHz": 440.18
+      "baseFreqHz": 440.01
     }
   ],
   "cello": [
     {
       "url": "./samples/cello_C.mp3",
-      "baseFreqHz": 65.4
+      "baseFreqHz": 65.41
     },
     {
       "url": "./samples/cello_G.mp3",
-      "baseFreqHz": 98
+      "baseFreqHz": 98.02
     },
     {
       "url": "./samples/cello_D.mp3",
-      "baseFreqHz": 146.85
+      "baseFreqHz": 146.82
     },
     {
       "url": "./samples/cello_A.mp3",
-      "baseFreqHz": 219.87
+      "baseFreqHz": 220.01
     }
   ],
   "flute": [

@@ -2,7 +2,7 @@
  * 樂器調音器 Service Worker（支援完整無網路離線使用、字體與 22 份 CC0 真實樂器取樣快取）
  */
 
-const CACHE_NAME = 'violin-tuner-pwa-v1.7.0';
+const CACHE_NAME = 'violin-tuner-pwa-v1.7.1';
 const FONT_CACHE_NAME = 'violin-tuner-fonts-v1';
 
 const APP_SHELL = [
