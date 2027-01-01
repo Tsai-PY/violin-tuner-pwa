@@ -8,15 +8,20 @@
 
   <!-- PWA Manifest & Theme -->
   <link rel="manifest" href="./manifest.webmanifest">
-  <meta name="theme-color" content="#8B3A1E" id="meta-theme-color">
+  <meta name="theme-color" content="#1c0e06" id="meta-theme-color">
 
   <!-- iOS / iPadOS Safari PWA Meta -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="樂器調音器">
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <!-- 古典襯線字體（離線自動退回系統襯線 Songti TC / serif） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap">
 
   <link rel="stylesheet" href="./css/styles.css">
 </head>
@@ -31,12 +36,13 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
-        <svg class="brand-icon" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">
-          <rect x="1" y="1" width="26" height="26" rx="7" fill="var(--accent)"/>
-          <path d="M7.5 16.5 A7.5 7.5 0 0 1 20.5 16.5" fill="none" stroke="#F8F5EE" stroke-width="2" stroke-linecap="round"/>
-          <path d="M12.2 10.2 A7.5 7.5 0 0 1 15.8 10.2" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round"/>
-          <line x1="14" y1="18.5" x2="14" y2="9.5" stroke="#F8F5EE" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="14" cy="18.5" r="2.2" fill="#F2C66D"/>
+        <!-- 原創燙金琴頭捲軸（Violin Scroll）線條裝飾 -->
+        <svg class="brand-scroll-icon" viewBox="0 0 32 32" width="30" height="30" fill="none" aria-hidden="true">
+          <path d="M16 29V15.5M12.5 28.5V16.5M19.5 28.5V16.5" stroke="#c9a227" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+          <path d="M16 15.5C11.2 15.5 8 12.2 8 8.3C8 4.8 10.9 2.5 14.3 2.5C17.2 2.5 19.4 4.5 19.4 7.1C19.4 9.3 17.7 10.9 15.6 10.9C13.9 10.9 12.6 9.6 12.6 8.1C12.6 6.8 13.6 5.9 14.8 5.9C15.7 5.9 16.4 6.5 16.4 7.3" stroke="#e2be53" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="15.4" cy="7.5" r="1.2" fill="#e2be53"/>
+          <circle cx="9.2" cy="19" r="1.4" stroke="#c9a227" stroke-width="1.2"/>
+          <circle cx="22.8" cy="22" r="1.4" stroke="#c9a227" stroke-width="1.2"/>
         </svg>
         <h1 class="brand-title">樂器調音器</h1>
         <button type="button" id="btn-open-instrument" class="instrument-trigger" aria-label="切換調音樂器種類">
@@ -108,34 +114,68 @@
           </div>
         </div>
 
-        <!-- 半圓形精密指針儀表（-50 ~ +50 cents） -->
+        <!-- 古典表盤指針儀表（-50 ~ +50 cents，兩側對稱原創 f 孔剪影） -->
         <div class="gauge-container" id="gauge-container" data-zone="idle">
-          <svg class="tuner-gauge-svg" viewBox="0 -6 320 182" role="img" aria-label="音準指針刻度，範圍負五十到正五十音分">
-            <!-- 底軌半圓弧 -->
-            <path class="gauge-track" d="M 32 152 A 128 128 0 0 1 288 152" fill="none" stroke-width="14" stroke-linecap="round"/>
-            <!-- 兩側接近黃區（±15 cents） -->
-            <path id="gauge-close-arc" class="gauge-close-arc" d="" fill="none" stroke-width="14"/>
-            <!-- 中央準音綠區（動態依設定門檻計算） -->
-            <path id="gauge-ok-arc" class="gauge-ok-arc" d="" fill="none" stroke-width="16" stroke-linecap="round"/>
+          <!-- 左側原創 f 孔剪影（純裝飾） -->
+          <svg class="fhole-ornament fhole-left" viewBox="0 0 44 128" fill="none" aria-hidden="true">
+            <path d="M29 14C24 14 20.5 18 20.5 23.5C20.5 29 22.8 36 22.2 48C21.6 62 17.5 78 15.2 92C13.6 102 10.5 109 14.5 113.5C18.2 117.5 24 114.5 24.5 109.5C25 105 21.8 102.5 19.2 103.8" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M29 14C32.5 14 34.5 16.5 34 19.8C33.5 23 30.5 24.5 28 23.2" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M14.5 63.5L26.5 61.5M14 67.5L25.5 65.5" stroke="#c9a227" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
 
-            <!-- 刻度線群組（由 JS 精確繪製 -50 ~ +50） -->
+          <svg class="tuner-gauge-svg" viewBox="0 -8 320 186" role="img" aria-label="古典音準表盤刻度，範圍負五十到正五十音分">
+            <defs>
+              <radialGradient id="dial-bg-grad" cx="50%" cy="85%" r="78%">
+                <stop offset="0%" stop-color="#382010" stop-opacity="0.95"/>
+                <stop offset="72%" stop-color="#1f1108" stop-opacity="0.98"/>
+                <stop offset="100%" stop-color="#150a04" stop-opacity="1"/>
+              </radialGradient>
+            </defs>
+
+            <!-- 古典表盤底面與燙金雙圈 -->
+            <path d="M 18 156 A 142 142 0 0 1 302 156 Z" fill="url(#dial-bg-grad)" stroke="#c9a227" stroke-width="1.6" stroke-opacity="0.72"/>
+            <path d="M 25 154 A 135 135 0 0 1 295 154" fill="none" stroke="#c9a227" stroke-width="0.75" stroke-opacity="0.45"/>
+
+            <!-- 底軌半圓弧 -->
+            <path class="gauge-track" d="M 32 152 A 128 128 0 0 1 288 152" fill="none" stroke-width="12" stroke-linecap="round"/>
+            <!-- 兩側接近琥珀金區（±15 cents） -->
+            <path id="gauge-close-arc" class="gauge-close-arc" d="" fill="none" stroke-width="12"/>
+            <!-- 中央準音金綠區（動態依設定門檻計算） -->
+            <path id="gauge-ok-arc" class="gauge-ok-arc" d="" fill="none" stroke-width="14" stroke-linecap="round"/>
+
+            <!-- 細密刻度線群組（由 JS 繪製 -50 ~ +50，含 ±10 / ±25 / ±50 主刻度） -->
             <g id="gauge-ticks"></g>
 
-            <!-- 刻度數字 -->
-            <text x="26" y="170" class="gauge-label tabular-nums" text-anchor="middle">-50</text>
-            <text x="72" y="76" class="gauge-label tabular-nums" text-anchor="middle">-25</text>
+            <!-- 古典表盤刻度數字（±50 / ±25 / ±10 / 0） -->
+            <text x="24" y="170" class="gauge-label tabular-nums" text-anchor="middle">-50</text>
+            <text x="72" y="74" class="gauge-label tabular-nums" text-anchor="middle">-25</text>
+            <text x="128" y="49" class="gauge-label gauge-label-sub tabular-nums" text-anchor="middle">-10</text>
             <text x="160" y="9" class="gauge-label gauge-label-center tabular-nums" text-anchor="middle">0</text>
-            <text x="248" y="76" class="gauge-label tabular-nums" text-anchor="middle">+25</text>
-            <text x="294" y="170" class="gauge-label tabular-nums" text-anchor="middle">+50</text>
+            <text x="192" y="49" class="gauge-label gauge-label-sub tabular-nums" text-anchor="middle">+10</text>
+            <text x="248" y="74" class="gauge-label tabular-nums" text-anchor="middle">+25</text>
+            <text x="296" y="170" class="gauge-label tabular-nums" text-anchor="middle">+50</text>
 
-            <!-- 活動指針（以 160, 152 為圓心旋轉 -78deg ~ +78deg） -->
+            <!-- 細長金色表針（以 160, 152 為圓心旋轉 -78deg ~ +78deg） -->
             <g id="gauge-needle-group" class="gauge-needle-group" transform="rotate(0 160 152)">
-              <polygon points="156.5,152 163.5,152 161.2,34 158.8,34" class="gauge-needle"/>
+              <polygon points="157.8,158 162.2,158 160.7,30 159.3,30" class="gauge-needle"/>
             </g>
-            <!-- 指針軸心 -->
-            <circle cx="160" cy="152" r="10" class="gauge-pivot-outer"/>
-            <circle cx="160" cy="152" r="4.5" class="gauge-pivot-inner"/>
+            <!-- 金色錶針軸心 -->
+            <circle cx="160" cy="152" r="10.5" class="gauge-pivot-outer"/>
+            <circle cx="160" cy="152" r="6" class="gauge-pivot-ring"/>
+            <circle cx="160" cy="152" r="2.8" class="gauge-pivot-inner"/>
           </svg>
+
+          <!-- 右側原創 f 孔剪影（對稱鏡射，純裝飾） -->
+          <svg class="fhole-ornament fhole-right" viewBox="0 0 44 128" fill="none" aria-hidden="true">
+            <path d="M29 14C24 14 20.5 18 20.5 23.5C20.5 29 22.8 36 22.2 48C21.6 62 17.5 78 15.2 92C13.6 102 10.5 109 14.5 113.5C18.2 117.5 24 114.5 24.5 109.5C25 105 21.8 102.5 19.2 103.8" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M29 14C32.5 14 34.5 16.5 34 19.8C33.5 23 30.5 24.5 28 23.2" stroke="#c9a227" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M14.5 63.5L26.5 61.5M14 67.5L25.5 65.5" stroke="#c9a227" stroke-width="1.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+
+        <!-- 四條粗細遞減燙金琴弦分隔裝飾（象徵 G / D / A / E 四弦） -->
+        <div class="four-strings-divider" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
         </div>
 
         <!-- 兒童友善色條：紅 -> 黃 -> 綠 -> 黃 -> 紅 -->
@@ -404,8 +444,8 @@
         <div class="setting-group">
           <span class="setting-label">畫面主題</span>
           <div class="option-grid" id="setting-theme-group">
-            <button type="button" class="option-btn is-active" data-theme="light">淺色（教室／日間）</button>
-            <button type="button" class="option-btn" data-theme="dark">深色（舞台／低光）</button>
+            <button type="button" class="option-btn is-active" data-theme="dark">古典深木（預設）</button>
+            <button type="button" class="option-btn" data-theme="light">象牙淺色（日間）</button>
           </div>
         </div>
       </div>

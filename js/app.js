@@ -161,12 +161,22 @@ function buildGaugeTicks() {
   const svgNS = 'http://www.w3.org/2000/svg';
   dom.gaugeTicks.innerHTML = '';
 
-  for (let c = -50; c <= 50; c += 5) {
+  // 古典老式表盤細密刻度：每 2.5 cents 一格，0 最長，±10 / ±25 / ±50 為主刻度
+  for (let i = -20; i <= 20; i += 1) {
+    const c = i * 2.5;
     const deg = centsToAngleDeg(c);
     const isCenter = c === 0;
-    const isMajor = c % 25 === 0 || Math.abs(c) === 15;
-    const innerR = isCenter ? GAUGE_R - 20 : isMajor ? GAUGE_R - 16 : GAUGE_R - 10;
-    const outerR = isCenter ? GAUGE_R + 6 : GAUGE_R + 7;
+    const isMajor = Math.abs(c) === 10 || Math.abs(c) === 25 || Math.abs(c) === 50;
+    const isMedium = !isCenter && !isMajor && c % 5 === 0;
+
+    const innerR = isCenter
+      ? GAUGE_R - 23
+      : isMajor
+        ? GAUGE_R - 17
+        : isMedium
+          ? GAUGE_R - 11
+          : GAUGE_R - 6;
+    const outerR = isCenter ? GAUGE_R + 7 : GAUGE_R + 5;
 
     const p1 = polarToCartesian(GAUGE_CX, GAUGE_CY, innerR, deg);
     const p2 = polarToCartesian(GAUGE_CX, GAUGE_CY, outerR, deg);
@@ -178,7 +188,13 @@ function buildGaugeTicks() {
     line.setAttribute('y2', p2.y.toFixed(2));
     line.setAttribute(
       'class',
-      isCenter ? 'gauge-tick gauge-tick-center' : isMajor ? 'gauge-tick gauge-tick-major' : 'gauge-tick'
+      isCenter
+        ? 'gauge-tick gauge-tick-center'
+        : isMajor
+          ? 'gauge-tick gauge-tick-major'
+          : isMedium
+            ? 'gauge-tick gauge-tick-med'
+            : 'gauge-tick gauge-tick-fine'
     );
     dom.gaugeTicks.appendChild(line);
   }
@@ -362,7 +378,7 @@ function handleTargetPadClick(id) {
 // ============================================================================
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  dom.metaThemeColor.setAttribute('content', theme === 'dark' ? '#121316' : '#8B3A1E');
+  dom.metaThemeColor.setAttribute('content', theme === 'light' ? '#f3eadc' : '#1c0e06');
 
   document.querySelectorAll('#setting-theme-group [data-theme]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.theme === theme);

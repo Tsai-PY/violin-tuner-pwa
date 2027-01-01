@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = {
   toleranceCents: 5,
   sensitivity: 'normal', // 'stable' | 'normal' | 'fast'
   vibrate: true,
-  theme: 'light', // 'light' | 'dark'
+  theme: 'dark', // 'dark'（古典深木預設） | 'light'（象牙淺色）
   refMode: '3s', // '3s' | 'continuous'
   refVolume: 0.65,
 };
@@ -35,7 +35,7 @@ export function loadSettings() {
         ? parsed.sensitivity
         : DEFAULT_SETTINGS.sensitivity,
       vibrate: typeof parsed.vibrate === 'boolean' ? parsed.vibrate : DEFAULT_SETTINGS.vibrate,
-      theme: parsed.theme === 'dark' ? 'dark' : 'light',
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
       refMode: parsed.refMode === 'continuous' ? 'continuous' : '3s',
       refVolume: clampFloat(parsed.refVolume, 0.1, 1.0, DEFAULT_SETTINGS.refVolume),
     };
