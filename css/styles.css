@@ -1,98 +1,59 @@
 /* ==========================================================================
-   樂器調音器 PWA — 古典樂器感視覺樣式表
-   美學語言：深色木紋琴身漆面（#2a1608 -> #140a04）＋ 1px 燙金描邊（#c9a227）
-   ＋ Noto Serif TC 樂譜襯線標題／音名 ＋ 象牙色高對比內文（#f3e9d2）
-   嚴格保留：iPhone 優先單屏排版、三端斷點（<=640 / 641-1024 / >1024）、
-   全按鈕 >=48px（主按鈕 >=52px）、內文 >=16px、對比 >=4.5:1、100dvh、safe-area
+   樂器調音器 PWA — 提琴本體色票與古典英文字體定版樣式表
+   色票嚴格對照：
+   - 琴身紅棕漆面：#4A1608 / #6B2410 / #8C3A17
+   - 雲杉面板金黃：#D9A441 / #EBCB8B / #F3E2B8
+   - 烏木指板黑：#171210 / #241A16
+   - 楓木與象牙：#E8CFA3 / #F5EAD2
+   - 金屬與狀態：#B9975B / #C0C6CC / #2E7D4F / #A31621
+   字體分工：
+   - 英文大標題／副標：Cinzel（全大寫、0.12em）
+   - 弦名大字／目標音：Playfair Display（700 italic，全站一致）
+   - 英文小標籤／數字：Cinzel（0.06em）+ tabular-nums
+   - 中文標題：Noto Serif TC（600–700、0.08em）
+   - 中文內文與按鈕：Noto Sans TC（>=16px）
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* 古典深木與提琴漆面主調 */
-  --wood-deep: #140a04;
-  --wood-mid: #2a1608;
-  --wood-panel: rgba(58, 33, 16, 0.86);
-  --wood-panel-solid: #321c0e;
-  --wood-recess: rgba(24, 12, 5, 0.72);
-  --wood-hover: rgba(78, 46, 23, 0.92);
+  /* 一、提琴定版色票 */
+  --varnish-deep: #4A1608;
+  --varnish: #6B2410;
+  --varnish-light: #8C3A17;
 
-  /* 象牙白主字與淡金次要字（皆達 >= 4.5:1 高對比） */
-  --text-primary: #f3e9d2;
-  --text-secondary: #d8c08a;
-  --text-on-gold: #241206;
+  --spruce: #D9A441;
+  --spruce-light: #EBCB8B;
+  --spruce-pale: #F3E2B8;
+  --spruce-sub: #5A3A1A; /* 僅限雲杉金黃淺色主面板上的次要文字，對比 > 6.5:1 */
 
-  /* 燙金線條與主要強調色 */
-  --gold: #c9a227;
-  --gold-bright: #e3c158;
-  --gold-pressed: #ad881c;
-  --gold-border: rgba(201, 162, 39, 0.56);
-  --gold-border-strong: rgba(227, 193, 88, 0.85);
-  --gold-soft: rgba(201, 162, 39, 0.16);
+  --ebony: #171210;
+  --ebony-soft: #241A16;
 
-  /* 古典語意色（柔和金綠／暖琥珀／暗紅，不使用霓虹色） */
-  --ok: #8ec074;
-  --ok-bg: rgba(45, 72, 36, 0.75);
-  --ok-border: rgba(142, 192, 116, 0.65);
+  --maple: #E8CFA3;
+  --ivory: #F5EAD2;
 
-  --close: #e0b454;
-  --close-bg: rgba(88, 60, 18, 0.72);
-  --close-border: rgba(224, 180, 84, 0.6);
-
-  --out: #e37b73;
-  --out-solid: #8e2720;
-  --out-bg: rgba(102, 26, 22, 0.78);
-  --out-border: rgba(227, 123, 115, 0.6);
+  --brass: #B9975B;
+  --steel: #C0C6CC;
+  --in-tune: #2E7D4F;
+  --out-of-tune: #A31621;
 
   /* 古典家具收斂圓角（8–12px） */
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 12px;
 
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.34);
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.52);
+  --shadow-sm: 0 3px 12px rgba(0, 0, 0, 0.34);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.56);
 
   --header-h: 56px;
-  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "Times New Roman", Georgia, serif;
-  --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", sans-serif;
-}
 
-/* 可選象牙淺色古典樂譜紙模式（設定中可切換） */
-[data-theme="light"] {
-  color-scheme: light;
-  --wood-deep: #ebe0cc;
-  --wood-mid: #f5ede0;
-  --wood-panel: rgba(252, 248, 240, 0.94);
-  --wood-panel-solid: #fcf8f0;
-  --wood-recess: rgba(235, 224, 204, 0.75);
-  --wood-hover: rgba(228, 214, 190, 0.92);
-
-  --text-primary: #261509;
-  --text-secondary: #5c3d22;
-  --text-on-gold: #241206;
-
-  --gold: #a67f17;
-  --gold-bright: #8a6710;
-  --gold-pressed: #75560b;
-  --gold-border: rgba(166, 127, 23, 0.52);
-  --gold-border-strong: rgba(138, 103, 16, 0.85);
-  --gold-soft: rgba(166, 127, 23, 0.14);
-
-  --ok: #2e6b35;
-  --ok-bg: rgba(46, 107, 53, 0.12);
-  --ok-border: rgba(46, 107, 53, 0.45);
-
-  --close: #8f5b0d;
-  --close-bg: rgba(143, 91, 13, 0.13);
-  --close-border: rgba(143, 91, 13, 0.45);
-
-  --out: #99261e;
-  --out-solid: #8e2720;
-  --out-bg: rgba(153, 38, 30, 0.11);
-  --out-border: rgba(153, 38, 30, 0.45);
-
-  --shadow-sm: 0 2px 8px rgba(42, 22, 8, 0.08);
-  --shadow-md: 0 12px 28px rgba(42, 22, 8, 0.16);
+  /* 三、古典字體定版分工（含離線襯線 fallback） */
+  --font-en-display: "Cinzel", "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-note: "Playfair Display", "Cinzel", Georgia, "Times New Roman", serif;
+  --font-en-label: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-zh-title: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
 }
 
 *,
@@ -105,8 +66,8 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.6;
-  background-color: var(--wood-deep);
-  color: var(--text-primary);
+  background-color: var(--ebony);
+  color: var(--ivory);
   -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
 }
@@ -114,50 +75,37 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  color: var(--text-primary);
+  color: var(--ivory);
   overflow-x: hidden;
   padding-bottom: max(16px, env(safe-area-inset-bottom));
 
-  /* 深色木紋＋提琴漆面舞台柔光（低對比紋理，不搶字） */
-  background-color: var(--wood-deep);
+  /* 頁面底：ebony #171210 -> varnish-deep #4A1608 + 低對比木紋 + varnish-light #8C3A17 中央柔光 */
+  background-color: var(--ebony);
   background-image:
-    radial-gradient(ellipse 80% 48% at 50% 14%, rgba(168, 104, 42, 0.18), transparent 68%),
+    radial-gradient(ellipse 78% 48% at 50% 14%, rgba(140, 58, 23, 0.28), transparent 68%),
     repeating-linear-gradient(
       92deg,
-      rgba(255, 226, 178, 0.018) 0px,
-      rgba(255, 226, 178, 0.018) 2px,
+      rgba(245, 234, 210, 0.016) 0px,
+      rgba(245, 234, 210, 0.016) 2px,
       transparent 2px,
-      transparent 11px,
-      rgba(0, 0, 0, 0.06) 11px,
-      rgba(0, 0, 0, 0.06) 14px,
-      transparent 14px,
-      transparent 26px
+      transparent 12px,
+      rgba(0, 0, 0, 0.08) 12px,
+      rgba(0, 0, 0, 0.08) 15px,
+      transparent 15px,
+      transparent 28px
     ),
-    linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-deep) 100%);
+    linear-gradient(180deg, var(--ebony) 0%, var(--varnish-deep) 100%);
   background-attachment: fixed;
 }
 
-[data-theme="light"] body {
-  background-image:
-    radial-gradient(ellipse 85% 50% at 50% 12%, rgba(201, 162, 39, 0.08), transparent 68%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(120, 78, 34, 0.025) 0px,
-      rgba(120, 78, 34, 0.025) 1px,
-      transparent 1px,
-      transparent 18px
-    ),
-    linear-gradient(180deg, var(--wood-mid) 0%, var(--wood-deep) 100%);
-}
-
 ::selection {
-  background: var(--gold);
-  color: var(--text-on-gold);
+  background: var(--varnish);
+  color: var(--ivory);
 }
 
 button,
 input {
-  font-family: inherit;
+  font-family: var(--font-sans);
   font-size: 16px;
 }
 
@@ -169,7 +117,7 @@ button {
 
 button:focus-visible,
 input:focus-visible {
-  outline: 2.5px solid var(--gold-bright);
+  outline: 2.5px solid var(--spruce);
   outline-offset: 2px;
 }
 
@@ -193,8 +141,9 @@ input:focus-visible {
   justify-content: center;
   gap: 12px;
   padding: calc(8px + env(safe-area-inset-top)) 16px 8px;
-  background: var(--gold);
-  color: var(--text-on-gold);
+  background: var(--varnish);
+  border-bottom: 1px solid var(--brass);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 700;
 }
@@ -203,28 +152,24 @@ input:focus-visible {
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--radius-sm);
-  border: 1.5px solid var(--text-on-gold);
-  background: var(--wood-panel-solid);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--spruce-light);
   font-weight: 700;
 }
 
 /* ==========================================================================
-   頂部導覽列（<= 64px，深木底＋1px 燙金細線）
+   頁首 header：烏木黑 #171210 底 ＋ 下緣黃銅 #B9975B 細線
    ========================================================================== */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(28, 14, 6, 0.94);
-  border-bottom: 1px solid var(--gold-border);
+  background: var(--ebony);
+  border-bottom: 1px solid var(--brass);
   padding-top: env(safe-area-inset-top);
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
-}
-
-[data-theme="light"] .app-header {
-  background: rgba(248, 241, 228, 0.95);
 }
 
 .header-inner {
@@ -241,7 +186,7 @@ input:focus-visible {
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   min-width: 0;
 }
 
@@ -250,25 +195,44 @@ input:focus-visible {
   pointer-events: none;
 }
 
+.brand-titles {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
 .brand-title {
   margin: 0;
-  font-family: var(--font-serif);
-  font-size: 19px;
+  font-family: var(--font-zh-title);
+  font-size: 18px;
   font-weight: 700;
+  line-height: 1.15;
   letter-spacing: 0.08em;
-  color: var(--text-primary);
+  color: var(--ivory);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.brand-en-sub {
+  font-family: var(--font-en-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--spruce-light);
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
 .instrument-trigger {
   min-height: 48px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border-strong);
-  background: var(--wood-panel);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony-soft);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 700;
   display: inline-flex;
@@ -279,8 +243,8 @@ input:focus-visible {
 }
 
 .instrument-trigger:hover {
-  background: var(--gold);
-  color: var(--text-on-gold);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .header-actions {
@@ -290,20 +254,22 @@ input:focus-visible {
   flex-shrink: 0;
 }
 
+/* 「A4 440」膠囊：varnish #6B2410 底 ＋ spruce-light #EBCB8B 字 */
 .header-pill {
   min-height: 48px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 600;
+  border: 1px solid var(--brass);
+  background: var(--varnish);
+  color: var(--spruce-light);
+  font-family: var(--font-en-label);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .header-pill:hover {
-  background: var(--wood-hover);
-  border-color: var(--gold-border-strong);
+  background: var(--varnish-light);
 }
 
 .icon-btn {
@@ -313,7 +279,7 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--ivory);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -323,8 +289,8 @@ input:focus-visible {
 }
 
 .icon-btn:hover {
-  background: var(--wood-hover);
-  border-color: var(--gold-border);
+  background: var(--ebony-soft);
+  border-color: var(--brass);
 }
 
 .icon-btn-text {
@@ -348,14 +314,19 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   主調音面板（深木面板＋1px 燙金邊框＋收斂圓角）
+   主調音面板：雲杉金黃漸層（#F3E2B8 -> #EBCB8B）＋ 雙線琴身鑲邊（purfling）
+   面板內主字烏木黑 #171210、次要字深木棕 #5A3A1A
    ========================================================================== */
 .tuner-stage {
-  background: var(--wood-panel);
-  border: 1px solid var(--gold-border);
+  background: linear-gradient(180deg, var(--spruce-pale) 0%, var(--spruce-light) 100%);
+  border: 2px solid var(--varnish);
+  box-shadow:
+    inset 0 0 0 2px var(--spruce-pale),
+    inset 0 0 0 3.5px var(--brass),
+    var(--shadow-sm);
   border-radius: var(--radius-lg);
-  padding: 14px 14px 16px;
-  box-shadow: var(--shadow-sm);
+  padding: 16px 16px 18px;
+  color: var(--ebony);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -369,45 +340,46 @@ input:focus-visible {
   flex-wrap: wrap;
 }
 
+/* 主面板上的狀態膠囊：varnish #6B2410 底 ＋ ivory #F5EAD2 字 */
 .mic-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 4px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--brass);
   font-size: 14px;
   font-weight: 600;
-  background: var(--wood-recess);
-  color: var(--text-secondary);
+  background: var(--varnish);
+  color: var(--ivory);
 }
 
 .mic-status-pill[data-state="listening"] {
-  background: var(--out-bg);
-  border-color: var(--out-border);
-  color: var(--out);
+  background: var(--out-of-tune);
+  border-color: var(--varnish-deep);
+  color: var(--ivory);
 }
 
 .mic-status-pill[data-state="paused"] {
-  background: var(--close-bg);
-  border-color: var(--close-border);
-  color: var(--close);
+  background: var(--ebony-soft);
+  border-color: var(--brass);
+  color: var(--spruce-light);
 }
 
 .mic-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--text-secondary);
+  background: var(--spruce-light);
 }
 
 .mic-status-pill[data-state="listening"] .mic-dot {
-  background: var(--out);
+  background: var(--ivory);
   animation: pulse-dot 1.4s ease-in-out infinite;
 }
 
 .mic-status-pill[data-state="paused"] .mic-dot {
-  background: var(--close);
+  background: var(--spruce);
 }
 
 @keyframes pulse-dot {
@@ -418,17 +390,17 @@ input:focus-visible {
 .mode-badge {
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary);
-  background: var(--gold-soft);
-  border: 1px solid var(--gold-border);
+  background: var(--varnish);
+  color: var(--ivory);
+  border: 1px solid var(--brass);
   padding: 4px 10px;
   border-radius: var(--radius-sm);
 }
 
 .next-hint-inline {
   font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-weight: 700;
+  color: var(--spruce-sub);
 }
 
 /* 麥克風錯誤提示盒 */
@@ -439,9 +411,9 @@ input:focus-visible {
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--out-border);
-  background: var(--out-bg);
-  color: var(--out);
+  border: 1px solid var(--out-of-tune);
+  background: var(--ivory);
+  color: var(--out-of-tune);
 }
 
 .alert-content {
@@ -456,7 +428,7 @@ input:focus-visible {
 .alert-content p {
   margin: 2px 0 0;
   font-size: 14px;
-  color: var(--text-primary);
+  color: var(--ebony);
 }
 
 .btn-secondary-sm {
@@ -464,14 +436,14 @@ input:focus-visible {
   min-height: 48px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--out-border);
-  background: var(--wood-panel-solid);
-  color: var(--text-primary);
+  border: 1px solid var(--out-of-tune);
+  background: var(--out-of-tune);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 700;
 }
 
-/* 襯線大字音名與準度狀態 */
+/* 音名大字（Playfair Display 700 italic）＋ 狀態字 */
 .note-readout-header {
   display: flex;
   align-items: baseline;
@@ -487,22 +459,25 @@ input:focus-visible {
 }
 
 .note-name {
-  font-family: var(--font-serif);
-  font-size: 46px;
-  font-weight: 900;
-  line-height: 1.05;
+  font-family: var(--font-note);
+  font-style: italic;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.02;
   letter-spacing: 0.02em;
-  color: var(--text-primary);
+  color: var(--ebony);
 }
 
 .note-readout-header[data-zone="in-tune"] .note-name {
-  color: var(--ok);
+  color: var(--in-tune);
 }
 
 .note-target {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-family: var(--font-en-label);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--spruce-sub);
 }
 
 .status-word-wrap {
@@ -513,34 +488,34 @@ input:focus-visible {
   display: inline-block;
   padding: 4px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  font-size: 16px;
+  border: 1px solid var(--brass);
+  font-size: 15px;
   font-weight: 700;
-  background: var(--wood-recess);
-  color: var(--text-secondary);
+  background: var(--varnish);
+  color: var(--ivory);
 }
 
 .note-readout-header[data-zone="in-tune"] .status-word {
-  background: var(--ok-bg);
-  color: var(--ok);
-  border-color: var(--ok-border);
-  font-size: 19px;
+  background: var(--in-tune);
+  color: var(--ivory);
+  border-color: var(--in-tune);
+  font-size: 18px;
 }
 
 .note-readout-header[data-zone="close"] .status-word {
-  background: var(--close-bg);
-  color: var(--close);
-  border-color: var(--close-border);
+  background: var(--varnish);
+  color: var(--spruce-light);
+  border-color: var(--varnish-deep);
 }
 
 .note-readout-header[data-zone="out"] .status-word {
-  background: var(--out-bg);
-  color: var(--out);
-  border-color: var(--out-border);
+  background: var(--out-of-tune);
+  color: var(--ivory);
+  border-color: var(--out-of-tune);
 }
 
 /* ==========================================================================
-   古典表盤儀表與兩側對稱 f 孔原創裝飾
+   古典象牙白表盤（#F5EAD2）＋ 黃銅外圈（#B9975B）＋ 兩側對稱 f 孔剪影
    ========================================================================== */
 .gauge-container {
   position: relative;
@@ -585,126 +560,129 @@ input:focus-visible {
 }
 
 @keyframes classical-dial-breath {
-  0%, 100% { filter: drop-shadow(0 0 0 rgba(142, 192, 116, 0)); }
-  50% { filter: drop-shadow(0 0 10px rgba(142, 192, 116, 0.34)); }
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(46, 125, 79, 0)); }
+  50% { filter: drop-shadow(0 0 10px rgba(46, 125, 79, 0.38)); }
 }
 
 .gauge-track {
-  stroke: rgba(201, 162, 39, 0.14);
+  stroke: rgba(185, 151, 91, 0.28);
 }
 
 .gauge-close-arc {
-  stroke: var(--close);
-  opacity: 0.32;
+  stroke: var(--spruce);
+  opacity: 0.55;
 }
 
 .gauge-ok-arc {
-  stroke: var(--ok);
-  opacity: 0.85;
-}
-
-.gauge-container[data-zone="in-tune"] .gauge-ok-arc {
-  opacity: 1;
+  stroke: var(--in-tune);
+  opacity: 0.92;
 }
 
 .gauge-tick {
-  stroke: rgba(216, 192, 138, 0.45);
-  stroke-width: 1.2;
+  stroke: var(--ebony);
   stroke-linecap: round;
 }
 
 .gauge-tick-fine {
-  stroke: rgba(216, 192, 138, 0.3);
+  stroke: rgba(23, 18, 16, 0.35);
   stroke-width: 1;
 }
 
 .gauge-tick-med {
-  stroke: rgba(216, 192, 138, 0.62);
+  stroke: rgba(23, 18, 16, 0.65);
   stroke-width: 1.5;
 }
 
 .gauge-tick-major {
-  stroke: var(--gold-bright);
+  stroke: var(--ebony);
   stroke-width: 2.2;
 }
 
 .gauge-tick-center {
-  stroke: var(--ok);
-  stroke-width: 2.8;
+  stroke: var(--in-tune);
+  stroke-width: 3;
 }
 
 .gauge-label {
-  font-family: var(--font-serif);
-  font-size: 13px;
+  font-family: var(--font-en-label);
+  font-size: 12.5px;
   font-weight: 700;
-  fill: var(--text-secondary);
+  letter-spacing: 0.04em;
+  fill: var(--ebony);
 }
 
 .gauge-label-sub {
-  font-size: 11.5px;
-  opacity: 0.9;
+  font-size: 11px;
+  fill: var(--spruce-sub);
 }
 
 .gauge-label-center {
-  fill: var(--ok);
-  font-weight: 900;
+  fill: var(--in-tune);
+  font-weight: 700;
 }
 
 .gauge-needle-group {
   transition: transform 80ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 細長金色古典表針 */
+/* 烏木黑細長指針（#171210）＋ 黃銅軸心（#B9975B） */
 .gauge-needle {
-  fill: var(--gold-bright);
+  fill: var(--ebony);
 }
 
 .gauge-container[data-zone="in-tune"] .gauge-needle {
-  fill: var(--ok);
-}
-
-.gauge-container[data-zone="close"] .gauge-needle {
-  fill: var(--close);
+  fill: var(--in-tune);
 }
 
 .gauge-container[data-zone="out"] .gauge-needle {
-  fill: var(--out);
+  fill: var(--out-of-tune);
 }
 
 .gauge-pivot-outer {
-  fill: var(--gold);
+  fill: var(--brass);
 }
 
 .gauge-pivot-ring {
-  fill: #241206;
+  fill: var(--ebony);
 }
 
 .gauge-pivot-inner {
-  fill: var(--gold-bright);
+  fill: var(--ivory);
 }
 
-/* 四條粗細遞減燙金琴弦分隔線（G / D / A / E） */
+/* 四條鋼弦銀（#C0C6CC）與黃銅（#B9975B）交錯分隔線，粗細遞減象徵 G / D / A / E */
 .four-strings-divider {
   display: flex;
   flex-direction: column;
   gap: 2.5px;
   padding: 2px 4px;
   pointer-events: none;
-  opacity: 0.52;
+  opacity: 0.72;
 }
 
 .four-strings-divider span {
   display: block;
   width: 100%;
-  background: linear-gradient(90deg, transparent 0%, var(--gold) 15%, var(--gold) 85%, transparent 100%);
 }
 
-.four-strings-divider span:nth-child(1) { height: 1.5px; }
-.four-strings-divider span:nth-child(2) { height: 1.1px; }
-.four-strings-divider span:nth-child(3) { height: 0.8px; }
-.four-strings-divider span:nth-child(4) { height: 0.6px; }
+.four-strings-divider span:nth-child(1) {
+  height: 1.6px;
+  background: linear-gradient(90deg, transparent 0%, var(--varnish) 16%, var(--varnish) 84%, transparent 100%);
+}
+.four-strings-divider span:nth-child(2) {
+  height: 1.2px;
+  background: linear-gradient(90deg, transparent 0%, var(--brass) 16%, var(--brass) 84%, transparent 100%);
+}
+.four-strings-divider span:nth-child(3) {
+  height: 0.9px;
+  background: linear-gradient(90deg, transparent 0%, var(--steel) 16%, var(--steel) 84%, transparent 100%);
+}
+.four-strings-divider span:nth-child(4) {
+  height: 0.6px;
+  background: linear-gradient(90deg, transparent 0%, var(--brass) 16%, var(--brass) 84%, transparent 100%);
+}
 
-/* 兒童友善古典漸層色條：暗紅 -> 琥珀金 -> 金綠 -> 琥珀金 -> 暗紅 */
+/* 兒童友善色條：暗紅 #A31621 -> 雲杉金 #D9A441 -> 準音綠 #2E7D4F -> 雲杉金 -> 暗紅 */
 .colorbar-wrap {
   display: flex;
   flex-direction: column;
@@ -718,14 +696,14 @@ input:focus-visible {
   border-radius: 6px;
   background: linear-gradient(
     90deg,
-    #8e2720 0%,
-    #b88228 30%,
-    #63914b 45%,
-    #63914b 55%,
-    #b88228 70%,
-    #8e2720 100%
+    #A31621 0%,
+    #D9A441 30%,
+    #2E7D4F 45%,
+    #2E7D4F 55%,
+    #D9A441 70%,
+    #A31621 100%
   );
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--varnish);
 }
 
 .colorbar-center-notch {
@@ -735,7 +713,7 @@ input:focus-visible {
   left: 50%;
   width: 2px;
   transform: translateX(-50%);
-  background: var(--gold-bright);
+  background: var(--ebony);
 }
 
 .colorbar-marker {
@@ -745,9 +723,9 @@ input:focus-visible {
   height: 18px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: var(--text-primary);
-  border: 3px solid var(--gold);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  background: var(--ivory);
+  border: 3px solid var(--ebony);
+  box-shadow: 0 2px 5px rgba(23, 18, 16, 0.35);
   transition: left 80ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -755,19 +733,19 @@ input:focus-visible {
   display: flex;
   justify-content: space-between;
   font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-weight: 700;
+  color: var(--spruce-sub);
 }
 
-/* 數字與方向提示列 */
+/* 數字與方向提示列（象牙白 #F5EAD2 內框＋烏木黑 #171210 高對比讀數） */
 .metrics-strip {
   display: grid;
   grid-template-columns: 1fr 0.9fr 1.25fr;
   gap: 8px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
+  border: 1px solid var(--brass);
+  background: var(--ivory);
 }
 
 .metric-cell {
@@ -787,41 +765,43 @@ input:focus-visible {
 
 .metric-label {
   font-size: 14px;
-  color: var(--text-secondary);
-  font-weight: 500;
+  color: var(--spruce-sub);
+  font-weight: 600;
 }
 
 .metric-value {
   font-size: 16px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ebony);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .metric-cents {
-  font-family: var(--font-serif);
-  font-size: 21px;
+  font-family: var(--font-en-label);
+  letter-spacing: 0.04em;
+  font-size: 20px;
 }
 
 .metrics-strip[data-zone="in-tune"] .metric-cents,
 .metrics-strip[data-zone="in-tune"] .metric-dir {
-  color: var(--ok);
+  color: var(--in-tune);
 }
 
 .metrics-strip[data-zone="close"] .metric-cents,
 .metrics-strip[data-zone="close"] .metric-dir {
-  color: var(--close);
+  color: var(--varnish);
 }
 
 .metrics-strip[data-zone="out"] .metric-cents,
 .metrics-strip[data-zone="out"] .metric-dir {
-  color: var(--out);
+  color: var(--out-of-tune);
 }
 
 /* ==========================================================================
-   四弦／四目標按鈕（深木底＋燙金框；選中燙金底＋深棕字＋金色弦線亮起）
+   四弦按鈕：未選中 maple #E8CFA3 底＋ebony #171210 字＋varnish #6B2410 邊框；
+   選中 varnish #6B2410 底＋spruce-light #EBCB8B 字＋底部金弦亮起
    ========================================================================== */
 .strings-bar {
   display: grid;
@@ -834,9 +814,9 @@ input:focus-visible {
   min-height: 70px;
   padding: 8px 4px 10px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1.5px solid var(--varnish);
+  background: var(--maple);
+  color: var(--ebony);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -845,7 +825,6 @@ input:focus-visible {
   transition: border-color 140ms ease, background-color 140ms ease;
 }
 
-/* 弦名底部金色弦線（選中／作用中亮起） */
 .string-pad::after {
   content: "";
   position: absolute;
@@ -859,39 +838,37 @@ input:focus-visible {
 }
 
 .string-pad:hover {
-  border-color: var(--gold-border-strong);
-  background: var(--wood-hover);
+  background: var(--ivory);
 }
 
 .string-pad.is-active {
-  border-color: var(--gold-bright);
-  background: var(--wood-hover);
+  border-color: var(--varnish-deep);
+  background: var(--ivory);
 }
 
 .string-pad.is-active::after {
-  background: var(--gold-bright);
+  background: var(--varnish);
 }
 
 .string-pad.is-locked {
-  border-color: var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border-color: var(--varnish-deep);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .string-pad.is-locked::after {
-  background: var(--text-on-gold);
+  background: var(--spruce);
 }
 
 .string-pad.is-locked .string-sub {
-  color: var(--text-on-gold);
-  opacity: 0.92;
+  color: var(--ivory);
 }
 
 .string-pad.is-tuned {
-  border-color: var(--ok-border);
+  border-color: var(--in-tune);
 }
 
-/* 進度徽章：未完成為暗色金框空心圓，完成以金色填滿 */
+/* 進度指示：未完成 brass #B9975B 空心描邊；完成 spruce #D9A441 實心填滿 */
 .string-check {
   position: absolute;
   top: 5px;
@@ -903,32 +880,34 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1.5px solid rgba(201, 162, 39, 0.4);
+  border: 1.5px solid var(--brass);
   color: transparent;
 }
 
 .string-pad.is-tuned .string-check {
-  background: var(--gold);
-  border-color: var(--gold-bright);
-  color: var(--text-on-gold);
+  background: var(--spruce);
+  border-color: var(--varnish);
+  color: var(--ebony);
 }
 
 .string-letter {
-  font-family: var(--font-serif);
-  font-size: 25px;
-  font-weight: 900;
+  font-family: var(--font-note);
+  font-style: italic;
+  font-size: 26px;
+  font-weight: 700;
   line-height: 1.1;
 }
 
 .string-sub {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--spruce-sub);
   line-height: 1.2;
 }
 
 /* ==========================================================================
-   主要操作按鈕列（燙金底 #c9a227 ＋ 深棕字 #241206，>= 52px）
+   主要按鈕（開始調音）：varnish #6B2410 底＋ivory #F5EAD2 字＋brass 邊框
+   次要按鈕（播 A 音）：maple #E8CFA3 底＋ebony #171210 字
    ========================================================================== */
 .primary-actions {
   display: grid;
@@ -940,36 +919,39 @@ input:focus-visible {
   min-height: 54px;
   padding: 0 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border: 1.5px solid var(--brass);
+  background: var(--varnish);
+  color: var(--ivory);
   font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 
-.btn-primary-cta:hover,
+.btn-primary-cta:hover {
+  background: var(--varnish-light);
+}
+
 .btn-primary-cta:active {
-  background: var(--gold-pressed);
+  background: var(--varnish-deep);
 }
 
 .btn-primary-cta[data-active="true"] {
-  background: var(--out-solid);
-  border-color: var(--out-border);
-  color: #f3e9d2;
+  background: var(--out-of-tune);
+  border-color: var(--varnish-deep);
+  color: var(--ivory);
 }
 
 .btn-tone-cta {
   min-height: 54px;
   padding: 0 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-border-strong);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1.5px solid var(--varnish);
+  background: var(--maple);
+  color: var(--ebony);
   font-size: 16px;
   font-weight: 700;
   display: inline-flex;
@@ -979,17 +961,18 @@ input:focus-visible {
 }
 
 .btn-tone-cta:hover {
-  background: var(--wood-hover);
+  background: var(--ivory);
 }
 
 .btn-tone-cta[data-playing="true"] {
-  border-color: var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border-color: var(--brass);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 /* ==========================================================================
-   輔助控制台（右側／iPhone 參考音分頁）
+   右欄功能卡：ebony-soft #241A16 底 ＋ brass #B9975B 1px 描邊
+   標題 spruce-light #EBCB8B，內文 ivory #F5EAD2，次要字 maple #E8CFA3
    ========================================================================== */
 .control-deck {
   display: flex;
@@ -998,14 +981,15 @@ input:focus-visible {
 }
 
 .deck-section {
-  background: var(--wood-panel);
-  border: 1px solid var(--gold-border);
+  background: var(--ebony-soft);
+  border: 1px solid var(--brass);
   border-radius: var(--radius-lg);
   padding: 16px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 12px;
+  color: var(--ivory);
 }
 
 .section-head {
@@ -1017,17 +1001,17 @@ input:focus-visible {
 
 .section-head h2 {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
+  letter-spacing: 0.08em;
+  color: var(--spruce-light);
 }
 
 .section-note {
   margin: 0;
   font-size: 15px;
-  color: var(--text-secondary);
+  color: var(--maple);
 }
 
 .current-instrument-row {
@@ -1037,32 +1021,32 @@ input:focus-visible {
 }
 
 .current-instrument-row strong {
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 19px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
+  letter-spacing: 0.08em;
+  color: var(--ivory);
 }
 
 .current-instrument-row span {
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--maple);
 }
 
 .btn-text-action {
   min-height: 48px;
   padding: 0 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 600;
 }
 
 .btn-text-action:hover {
-  background: var(--wood-hover);
-  border-color: var(--gold-border-strong);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .progress-chips {
@@ -1071,21 +1055,22 @@ input:focus-visible {
   gap: 8px;
 }
 
+/* 右欄卡上的膠囊：ebony #171210 底 ＋ maple #E8CFA3 字 ＋ brass 描邊 */
 .progress-chip {
   text-align: center;
   padding: 8px 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-secondary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--maple);
   font-size: 14px;
   font-weight: 700;
 }
 
 .progress-chip.is-tuned {
-  background: var(--gold);
-  border-color: var(--gold-bright);
-  color: var(--text-on-gold);
+  background: var(--spruce);
+  border-color: var(--spruce-light);
+  color: var(--ebony);
 }
 
 /* 參考音模式切換與播放鍵 */
@@ -1093,8 +1078,8 @@ input:focus-visible {
   display: inline-flex;
   padding: 3px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
   gap: 4px;
 }
 
@@ -1104,14 +1089,14 @@ input:focus-visible {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--maple);
   font-size: 15px;
   font-weight: 600;
 }
 
 .seg-btn.is-active {
-  background: var(--gold);
-  color: var(--text-on-gold);
+  background: var(--varnish);
+  color: var(--spruce-light);
   font-weight: 700;
 }
 
@@ -1125,22 +1110,22 @@ input:focus-visible {
   min-height: 48px;
   padding: 0 6px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 700;
 }
 
 .ref-play-btn:hover {
-  background: var(--wood-hover);
-  border-color: var(--gold-border-strong);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .ref-play-btn.is-playing {
-  border-color: var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border-color: var(--spruce-light);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .volume-row {
@@ -1152,36 +1137,39 @@ input:focus-visible {
 .volume-row label {
   font-size: 15px;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--maple);
   flex-shrink: 0;
 }
 
 .volume-row input[type="range"] {
   flex: 1;
   min-height: 36px;
-  accent-color: var(--gold);
+  accent-color: var(--spruce);
 }
 
 .volume-pct {
   min-width: 44px;
   text-align: right;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-secondary);
+  font-family: var(--font-en-label);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--maple);
 }
 
 .ios-mute-tip {
   margin: 0;
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--maple);
 }
 
 /* 基準音 A4 控制列 */
 .a4-current-value {
-  font-family: var(--font-serif);
-  font-size: 19px;
+  font-family: var(--font-en-label);
+  font-size: 18px;
   font-weight: 700;
-  color: var(--gold-bright);
+  letter-spacing: 0.06em;
+  color: var(--spruce-light);
 }
 
 .a4-controls-row {
@@ -1194,15 +1182,16 @@ input:focus-visible {
   min-width: 52px;
   min-height: 48px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   font-size: 16px;
   font-weight: 700;
 }
 
 .btn-step:hover {
-  background: var(--wood-hover);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .a4-presets {
@@ -1216,21 +1205,23 @@ input:focus-visible {
   min-height: 48px;
   padding: 0 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
+  font-family: var(--font-en-label);
   font-size: 15px;
   font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .preset-btn:hover {
-  background: var(--wood-hover);
+  background: var(--varnish-light);
 }
 
 .preset-btn.is-active {
-  border-color: var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border-color: var(--spruce-light);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 /* 隱私與 PWA 安裝 */
@@ -1238,13 +1229,13 @@ input:focus-visible {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  color: var(--text-primary);
+  color: var(--ivory);
 }
 
 .privacy-line svg {
   flex-shrink: 0;
   margin-top: 2px;
-  color: var(--ok);
+  color: var(--spruce);
 }
 
 .privacy-line p {
@@ -1264,19 +1255,21 @@ input:focus-visible {
   min-height: 48px;
   padding: 0 14px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border-strong);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 700;
 }
 
 .btn-secondary-full:hover {
-  background: var(--wood-hover);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 /* ==========================================================================
-   樂器選擇清單
+   樂器選擇 Modal 與彈窗：ebony-soft #241A16 底 ＋ brass #B9975B 描邊，
+   選中 varnish #6B2410 底 ＋ spruce-light #EBCB8B 字，文字 ivory #F5EAD2
    ========================================================================== */
 .instrument-group {
   display: flex;
@@ -1286,11 +1279,11 @@ input:focus-visible {
 
 .instrument-group-title {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  color: var(--spruce-light);
 }
 
 .instrument-grid {
@@ -1304,9 +1297,9 @@ input:focus-visible {
   min-height: 60px;
   padding: 10px 14px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1315,12 +1308,13 @@ input:focus-visible {
 }
 
 .instrument-option:hover {
-  background: var(--wood-hover);
+  background: var(--varnish-deep);
 }
 
 .instrument-option.is-active {
-  border-color: var(--gold-bright);
-  background: var(--gold-soft);
+  border-color: var(--spruce-light);
+  background: var(--varnish);
+  color: var(--spruce-light);
 }
 
 .instrument-option-main {
@@ -1331,52 +1325,57 @@ input:focus-visible {
 }
 
 .instrument-option-name {
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--text-primary);
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+}
+
+.instrument-option.is-active .instrument-option-name {
+  color: var(--spruce-light);
 }
 
 .instrument-option-meta {
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--maple);
+}
+
+.instrument-option.is-active .instrument-option-meta {
+  color: var(--ivory);
 }
 
 .instrument-option-badge {
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--brass);
   font-size: 14px;
   font-weight: 700;
-  background: var(--wood-panel-solid);
-  color: var(--text-secondary);
+  background: var(--ebony-soft);
+  color: var(--maple);
 }
 
 .instrument-option.is-active .instrument-option-badge {
-  background: var(--gold);
-  border-color: var(--gold-bright);
-  color: var(--text-on-gold);
+  background: var(--spruce);
+  border-color: var(--spruce-light);
+  color: var(--ebony);
 }
 
-/* ==========================================================================
-   彈窗規範（max-height: 90dvh、獨立捲動、sticky 底部 52px、48x48 關閉鍵）
-   ========================================================================== */
 .app-dialog {
   width: min(560px, calc(100vw - 24px));
   max-height: 90dvh;
   padding: 0;
-  border: 1px solid var(--gold-border-strong);
+  border: 1px solid var(--brass);
   border-radius: var(--radius-lg);
-  background: var(--wood-panel-solid);
-  color: var(--text-primary);
+  background: var(--ebony-soft);
+  color: var(--ivory);
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
 .app-dialog::backdrop {
-  background: rgba(10, 5, 2, 0.72);
+  background: rgba(12, 8, 6, 0.76);
 }
 
 .dialog-shell {
@@ -1390,16 +1389,18 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   padding: 12px 12px 12px 20px;
-  border-bottom: 1px solid var(--gold-border);
+  border-bottom: 1px solid var(--brass);
+  background: var(--ebony);
   flex-shrink: 0;
 }
 
 .dialog-header h2 {
   margin: 0;
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 20px;
   font-weight: 700;
   letter-spacing: 0.08em;
+  color: var(--spruce-light);
 }
 
 .dialog-close-btn {
@@ -1408,15 +1409,15 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--ivory);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .dialog-close-btn:hover {
-  background: var(--wood-hover);
-  border-color: var(--gold-border);
+  background: var(--varnish);
+  border-color: var(--brass);
 }
 
 .dialog-body {
@@ -1432,8 +1433,8 @@ input:focus-visible {
   position: sticky;
   bottom: 0;
   padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--gold-border);
-  background: var(--wood-panel-solid);
+  border-top: 1px solid var(--brass);
+  background: var(--ebony);
   flex-shrink: 0;
 }
 
@@ -1441,16 +1442,16 @@ input:focus-visible {
   width: 100%;
   min-height: 52px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border: 1px solid var(--brass);
+  background: var(--varnish);
+  color: var(--ivory);
   font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
 }
 
 .btn-primary-full:hover {
-  background: var(--gold-pressed);
+  background: var(--varnish-light);
 }
 
 /* 設定項目 */
@@ -1463,13 +1464,13 @@ input:focus-visible {
 .setting-label {
   font-size: 16px;
   font-weight: 700;
-  color: var(--text-primary);
+  color: var(--ivory);
 }
 
 .setting-help {
   margin: 0;
   font-size: 14px;
-  color: var(--text-secondary);
+  color: var(--maple);
 }
 
 .setting-a4-row {
@@ -1481,7 +1482,7 @@ input:focus-visible {
 .setting-a4-row input[type="range"] {
   flex: 1;
   min-height: 36px;
-  accent-color: var(--gold);
+  accent-color: var(--spruce);
 }
 
 .setting-number-input {
@@ -1489,11 +1490,12 @@ input:focus-visible {
   min-height: 48px;
   padding: 0 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border-strong);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   text-align: center;
-  font-size: 17px;
+  font-family: var(--font-en-label);
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -1511,17 +1513,17 @@ input:focus-visible {
   min-height: 48px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
-  color: var(--text-primary);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
+  color: var(--ivory);
   font-size: 15px;
   font-weight: 600;
 }
 
 .option-btn.is-active {
-  border-color: var(--gold-bright);
-  background: var(--gold);
-  color: var(--text-on-gold);
+  border-color: var(--spruce-light);
+  background: var(--varnish);
+  color: var(--spruce-light);
   font-weight: 700;
 }
 
@@ -1554,8 +1556,8 @@ input:focus-visible {
   width: 54px;
   height: 32px;
   border-radius: 999px;
-  border: 1px solid var(--gold-border);
-  background: var(--wood-recess);
+  border: 1px solid var(--brass);
+  background: var(--ebony);
   position: relative;
   transition: background-color 160ms ease;
 }
@@ -1568,16 +1570,16 @@ input:focus-visible {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--text-primary);
+  background: var(--ivory);
   transition: transform 160ms ease;
 }
 
 .switch input:checked + .switch-slider {
-  background: var(--gold);
+  background: var(--varnish);
 }
 
 .switch input:checked + .switch-slider::after {
-  background: var(--text-on-gold);
+  background: var(--spruce-light);
   transform: translateX(22px);
 }
 
@@ -1588,11 +1590,11 @@ input:focus-visible {
 
 .guide-block h3 {
   margin: 0 0 6px;
-  font-family: var(--font-serif);
+  font-family: var(--font-zh-title);
   font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--gold-bright);
+  letter-spacing: 0.08em;
+  color: var(--spruce-light);
 }
 
 .guide-block p,
@@ -1600,7 +1602,7 @@ input:focus-visible {
   margin: 0;
   font-size: 16px;
   line-height: 1.65;
-  color: var(--text-primary);
+  color: var(--ivory);
 }
 
 .guide-block ul,
@@ -1616,13 +1618,13 @@ input:focus-visible {
 .guide-warning {
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--close-border);
-  background: var(--close-bg);
+  border: 1px solid var(--brass);
+  background: var(--varnish-deep);
 }
 
 .table-scroll {
   overflow-x: auto;
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--brass);
   border-radius: var(--radius-sm);
 }
 
@@ -1636,13 +1638,13 @@ input:focus-visible {
 .cents-table td {
   padding: 10px 12px;
   text-align: left;
-  border-bottom: 1px solid var(--gold-border);
+  border-bottom: 1px solid var(--brass);
   white-space: nowrap;
 }
 
 .cents-table th {
-  background: var(--wood-recess);
-  color: var(--text-secondary);
+  background: var(--ebony);
+  color: var(--spruce-light);
   font-weight: 700;
 }
 
@@ -1658,7 +1660,8 @@ input:focus-visible {
   margin: 0;
   text-align: center;
   font-size: 14px;
-  color: var(--text-secondary);
+  font-weight: 600;
+  color: var(--spruce-sub);
   line-height: 1.35;
 }
 
@@ -1688,7 +1691,11 @@ input:focus-visible {
 
   .brand-title {
     font-size: 16px;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
+  }
+
+  .brand-en-sub {
+    display: none;
   }
 
   .instrument-trigger {
@@ -1699,7 +1706,7 @@ input:focus-visible {
   .header-pill {
     min-height: 48px;
     padding: 0 10px;
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .app-main {
@@ -1725,11 +1732,10 @@ input:focus-visible {
     justify-content: space-between;
   }
 
-  /* 手機版 f 孔縮小且低干擾，不遮擋表盤 */
   .fhole-ornament {
     width: 22px;
     height: 70px;
-    opacity: 0.26;
+    opacity: 0.28;
   }
 
   .fhole-left {
@@ -1746,7 +1752,7 @@ input:focus-visible {
   }
 
   .note-name {
-    font-size: 44px;
+    font-size: 46px;
   }
 
   .tuner-gauge-svg {
@@ -1767,11 +1773,11 @@ input:focus-visible {
   }
 
   .string-letter {
-    font-size: 24px;
+    font-size: 25px;
   }
 
   .string-sub {
-    font-size: 14px;
+    font-size: 13px;
   }
 
   .btn-primary-cta,
@@ -1783,7 +1789,6 @@ input:focus-visible {
     display: block;
   }
 
-  /* iPhone 14/15/16 及 Pro Max 較高螢幕：更寬裕的表盤與觸控區 */
   @media (min-height: 760px) {
     .tuner-stage {
       padding: 14px 14px 12px;
@@ -1791,7 +1796,7 @@ input:focus-visible {
     }
 
     .note-name {
-      font-size: 54px;
+      font-size: 56px;
     }
 
     .tuner-gauge-svg {
@@ -1801,7 +1806,7 @@ input:focus-visible {
     .fhole-ornament {
       width: 28px;
       height: 88px;
-      opacity: 0.3;
+      opacity: 0.32;
     }
 
     .string-pad {
@@ -1814,7 +1819,7 @@ input:focus-visible {
     }
   }
 
-  /* 原生風格深木底部 Tab Bar */
+  /* 原生烏木黑底部 Tab Bar（#171210 ＋ 上緣黃銅線） */
   .ios-tabbar {
     position: fixed;
     left: 0;
@@ -1825,12 +1830,8 @@ input:focus-visible {
     grid-template-columns: repeat(4, 1fr);
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 4px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-left));
-    background: rgba(24, 12, 5, 0.96);
-    border-top: 1px solid var(--gold-border);
-  }
-
-  [data-theme="light"] .ios-tabbar {
-    background: rgba(248, 241, 228, 0.97);
+    background: var(--ebony);
+    border-top: 1px solid var(--brass);
   }
 
   .ios-tab-btn {
@@ -1838,7 +1839,7 @@ input:focus-visible {
     border: none;
     border-radius: var(--radius-sm);
     background: transparent;
-    color: var(--text-secondary);
+    color: var(--maple);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1850,13 +1851,13 @@ input:focus-visible {
   }
 
   .ios-tab-btn.is-active {
-    color: var(--gold-bright);
+    color: var(--spruce-light);
     font-weight: 700;
   }
 }
 
 /* ==========================================================================
-   iPad 斷點（641px – 1024px）：雙欄古典工作台
+   iPad 斷點（641px – 1024px）：雙欄提琴工藝工作台
    ========================================================================== */
 @media (min-width: 641px) {
   .icon-btn-text {
@@ -1877,12 +1878,12 @@ input:focus-visible {
   }
 
   .tuner-stage {
-    padding: 18px 20px 20px;
+    padding: 20px 22px 22px;
     gap: 12px;
   }
 
   .note-name {
-    font-size: 52px;
+    font-size: 54px;
   }
 
   .tuner-gauge-svg {
@@ -1897,7 +1898,7 @@ input:focus-visible {
 }
 
 /* ==========================================================================
-   筆電／桌機斷點（> 1024px）：寬敞古典雙欄工作台
+   筆電／桌機斷點（> 1024px）：寬敞提琴雙欄工作台
    ========================================================================== */
 @media (min-width: 1025px) {
   .app-main {
@@ -1910,12 +1911,12 @@ input:focus-visible {
   }
 
   .tuner-stage {
-    padding: 24px 28px 26px;
+    padding: 26px 28px 28px;
     gap: 14px;
   }
 
   .note-name {
-    font-size: 56px;
+    font-size: 58px;
   }
 
   .tuner-gauge-svg {

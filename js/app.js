@@ -378,7 +378,7 @@ function handleTargetPadClick(id) {
 // ============================================================================
 function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
-  dom.metaThemeColor.setAttribute('content', theme === 'light' ? '#f3eadc' : '#1c0e06');
+  dom.metaThemeColor.setAttribute('content', theme === 'light' ? '#F3E2B8' : '#171210');
 
   document.querySelectorAll('#setting-theme-group [data-theme]').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.theme === theme);
