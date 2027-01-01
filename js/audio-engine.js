@@ -1,149 +1,194 @@
 /**
- * Web Audio 麥克風擷取、iOS 音訊解鎖、7 種樂器聲學模擬參考音與 Wake Lock 模組
+ * Web Audio 麥克風擷取、iOS 音訊解鎖、7 種樂器高擬真聲學參考音與 Wake Lock 模組
  * 隱私保證：所有音訊僅在裝置端即時分析，不錄音、不上傳、不存檔。
+ *
+ * 聲學合成架構（100% 純端點運算、零外部未授權音檔、完全離線可用）：
+ * 1. 多諧波 PeriodicWave（提琴 11–12 階諧波、木管依管身聲學比例）
+ * 2. 三段樂器琴身／管身共鳴峰濾波（BiquadFilterNode Peaking Formants）
+ * 3. 動態低通起音包絡（模擬弓咬弦／舌音起音時高頻由暖轉亮）
+ * 4. 弓毛摩擦噪聲（提琴）與氣息／舌音瞬態（木管）低量混入
+ * 5. 持續段自然延遲顫音（Vibrato 5–6Hz、±0.4–0.5%，單簧管維持穩定直音）
+ * 6. 輕量木質音樂廳殘響（程式生成 0.65s 立體聲脈衝響應 ConvolverNode，濕度 ~20%）
  */
 
-/**
- * 7 種樂器聲學合成參數（泛音比例、共鳴峰 Formants、起音、氣息／弓摩擦瞬態與自然顫音）
- * 透過 PeriodicWave + BiquadFilterNode 共鳴峰濾波器，離線即可發出貼近真實樂器的音色。
- */
 const INSTRUMENT_SYNTH_PROFILES = {
-  // 小提琴：明亮弓弦泛音＋琴箱共鳴（480Hz）＋琴橋亮度峰（2400Hz）＋自然延遲顫音
+  // 小提琴：12 階弓弦諧波＋琴身共鳴峰（500Hz / 1500Hz / 3000Hz）＋弓咬弦＋5.6Hz 顫音
   violin: {
-    harmonics: [1.0, 0.72, 0.54, 0.38, 0.26, 0.18, 0.12, 0.08, 0.05],
+    harmonics: [1.0, 0.78, 0.62, 0.48, 0.36, 0.27, 0.20, 0.14, 0.10, 0.07, 0.045, 0.028],
     formants: [
-      { freq: 480, gain: 4.5, q: 1.6 },
-      { freq: 2400, gain: 5.0, q: 1.4 },
+      { freq: 500, gain: 5.0, q: 1.5 },
+      { freq: 1500, gain: 3.5, q: 1.4 },
+      { freq: 3000, gain: 5.5, q: 1.6 },
     ],
-    lowpassHz: 4600,
+    lowpassStartMult: 2.4,
+    lowpassHz: 5600,
     attackSec: 0.11,
-    releaseSec: 0.12,
-    vibratoRateHz: 5.4,
-    vibratoDepthCents: 4.5,
-    vibratoDelaySec: 0.35,
-    noiseAmp: 0.018,
-    noiseBandHz: 3200,
+    releaseSec: 0.26,
+    vibratoRateHz: 5.6,
+    vibratoDepthPct: 0.0046, // ±0.46% 頻率
+    vibratoDelaySec: 0.30,
+    ampVibratoDepth: 0.035,
+    noiseAmp: 0.016,
+    noiseSustainRatio: 0.22,
+    noiseBandHz: 3400,
+    noiseQ: 1.3,
+    noiseDecaySec: 0.12,
+    tongueClickAmp: 0,
+    reverbWet: 0.22,
+    outputScale: 0.34,
+  },
+
+  // 中提琴：11 階溫厚弓弦諧波＋中音共鳴峰（380Hz / 1150Hz / 2250Hz）＋溫暖弓感
+  viola: {
+    harmonics: [1.0, 0.88, 0.70, 0.52, 0.36, 0.24, 0.16, 0.10, 0.065, 0.04, 0.022],
+    formants: [
+      { freq: 380, gain: 5.5, q: 1.4 },
+      { freq: 1150, gain: 4.0, q: 1.4 },
+      { freq: 2250, gain: 3.8, q: 1.5 },
+    ],
+    lowpassStartMult: 2.1,
+    lowpassHz: 3900,
+    attackSec: 0.125,
+    releaseSec: 0.28,
+    vibratoRateHz: 5.2,
+    vibratoDepthPct: 0.0043,
+    vibratoDelaySec: 0.34,
+    ampVibratoDepth: 0.03,
+    noiseAmp: 0.014,
+    noiseSustainRatio: 0.20,
+    noiseBandHz: 2400,
     noiseQ: 1.2,
     noiseDecaySec: 0.14,
-    outputScale: 0.34,
+    tongueClickAmp: 0,
+    reverbWet: 0.23,
+    outputScale: 0.36,
   },
 
-  // 中提琴：比小提琴更溫厚帶鼻音共鳴（370Hz / 1650Hz）
-  viola: {
-    harmonics: [1.0, 0.84, 0.62, 0.42, 0.24, 0.14, 0.08, 0.04],
+  // 大提琴：12 階厚重低音諧波＋強化二三泛音（讓手機喇叭清晰呈現 C2 65.4Hz）＋深木共鳴
+  cello: {
+    harmonics: [0.84, 1.0, 0.86, 0.68, 0.50, 0.34, 0.22, 0.14, 0.09, 0.055, 0.032, 0.018],
     formants: [
-      { freq: 370, gain: 5.0, q: 1.5 },
+      { freq: 220, gain: 5.5, q: 1.3 },
+      { freq: 650, gain: 4.8, q: 1.5 },
+      { freq: 1500, gain: 3.5, q: 1.5 },
+    ],
+    lowpassStartMult: 2.0,
+    lowpassHz: 2700,
+    attackSec: 0.145,
+    releaseSec: 0.32,
+    vibratoRateHz: 4.9,
+    vibratoDepthPct: 0.0040,
+    vibratoDelaySec: 0.38,
+    ampVibratoDepth: 0.028,
+    noiseAmp: 0.013,
+    noiseSustainRatio: 0.18,
+    noiseBandHz: 1500,
+    noiseQ: 1.1,
+    noiseDecaySec: 0.16,
+    tongueClickAmp: 0,
+    reverbWet: 0.24,
+    outputScale: 0.39,
+  },
+
+  // 長笛：基頻純淨飽滿、諧波少而柔和＋低量吹口氣息噪聲（Breath Noise）＋柔和起音
+  flute: {
+    harmonics: [1.0, 0.28, 0.08, 0.028, 0.012, 0.005],
+    formants: [
+      { freq: 950, gain: 2.2, q: 1.0 },
+      { freq: 2600, gain: 1.5, q: 1.1 },
+    ],
+    lowpassStartMult: 2.2,
+    lowpassHz: 4200,
+    attackSec: 0.105,
+    releaseSec: 0.22,
+    vibratoRateHz: 5.3,
+    vibratoDepthPct: 0.0028,
+    vibratoDelaySec: 0.32,
+    ampVibratoDepth: 0.045,
+    noiseAmp: 0.048,
+    noiseSustainRatio: 0.62, // 持續柔和氣流聲
+    noiseBandHz: 0, // 動態設為 2.2 × 基頻
+    noiseQ: 2.2,
+    noiseDecaySec: 0.12,
+    tongueClickAmp: 0.008,
+    reverbWet: 0.22,
+    outputScale: 0.36,
+  },
+
+  // 單簧管：圓柱閉管聲學——奇數諧波（1、3、5、7、9、11）為主、空心溫暖＋略帶舌音起音＋直音不漂移
+  clarinet: {
+    harmonics: [1.0, 0.05, 0.68, 0.04, 0.36, 0.03, 0.18, 0.02, 0.09, 0.01, 0.045],
+    formants: [
+      { freq: 920, gain: 3.5, q: 1.3 },
       { freq: 1650, gain: 4.0, q: 1.5 },
     ],
-    lowpassHz: 3400,
-    attackSec: 0.13,
-    releaseSec: 0.13,
-    vibratoRateHz: 5.0,
-    vibratoDepthCents: 4.2,
-    vibratoDelaySec: 0.38,
-    noiseAmp: 0.016,
-    noiseBandHz: 2200,
-    noiseQ: 1.2,
-    noiseDecaySec: 0.16,
-    outputScale: 0.36,
-  },
-
-  // 大提琴：深沉飽滿弓弦＋強二三泛音（讓手機喇叭也能清楚聽見 C2 65.4Hz）
-  cello: {
-    harmonics: [0.85, 1.0, 0.78, 0.56, 0.38, 0.24, 0.14, 0.08, 0.04],
-    formants: [
-      { freq: 240, gain: 5.0, q: 1.4 },
-      { freq: 760, gain: 4.5, q: 1.6 },
-    ],
-    lowpassHz: 2400,
-    attackSec: 0.15,
-    releaseSec: 0.16,
-    vibratoRateHz: 4.6,
-    vibratoDepthCents: 4.0,
-    vibratoDelaySec: 0.42,
-    noiseAmp: 0.014,
-    noiseBandHz: 1400,
-    noiseQ: 1.1,
-    noiseDecaySec: 0.18,
-    outputScale: 0.38,
-  },
-
-  // 長笛：純淨基頻為主＋細緻吹口氣息雜訊（Breath Noise）＋柔和氣息顫音
-  flute: {
-    harmonics: [1.0, 0.26, 0.07, 0.025, 0.01],
-    formants: [
-      { freq: 1100, gain: 2.0, q: 1.0 },
-    ],
-    lowpassHz: 3800,
-    attackSec: 0.095,
-    releaseSec: 0.11,
-    vibratoRateHz: 5.1,
-    vibratoDepthCents: 3.2,
-    vibratoDelaySec: 0.32,
-    noiseAmp: 0.045,
-    noiseBandHz: 0, // 動態設為基頻的 2.2 倍，模擬吹口氣流聲
-    noiseQ: 2.4,
-    noiseDecaySec: 0, // 持續柔和氣聲
-    outputScale: 0.36,
-  },
-
-  // 單簧管：圓柱閉管聲學——奇數泛音（1、3、5、7）顯著，偶數泛音極弱，溫潤木質直音
-  clarinet: {
-    harmonics: [1.0, 0.06, 0.64, 0.05, 0.32, 0.03, 0.14, 0.02, 0.06],
-    formants: [
-      { freq: 1450, gain: 3.5, q: 1.4 },
-    ],
-    lowpassHz: 2800,
-    attackSec: 0.075,
-    releaseSec: 0.09,
-    vibratoRateHz: 0, // 單簧管對音為穩定直音
-    vibratoDepthCents: 0,
+    lowpassStartMult: 2.5,
+    lowpassHz: 3100,
+    attackSec: 0.068,
+    releaseSec: 0.18,
+    vibratoRateHz: 0, // 單簧管標準對音為穩定直音
+    vibratoDepthPct: 0,
     vibratoDelaySec: 0,
+    ampVibratoDepth: 0,
     noiseAmp: 0.012,
-    noiseBandHz: 2400,
+    noiseSustainRatio: 0.12,
+    noiseBandHz: 2200,
     noiseQ: 1.8,
-    noiseDecaySec: 0.08,
+    noiseDecaySec: 0.07,
+    tongueClickAmp: 0.026, // 輕微舌音起音
+    reverbWet: 0.20,
     outputScale: 0.36,
   },
 
-  // 雙簧管：圓錐雙簧特色——鼻音共鳴峰（1250Hz / 2700Hz），二三泛音飽滿具穿透力
+  // 雙簧管：雙簧片鼻音、諧波豐富且中高頻突出（1250Hz / 2850Hz）＋銳利清晰起音
   oboe: {
-    harmonics: [0.62, 1.0, 0.88, 0.58, 0.36, 0.22, 0.12, 0.06],
+    harmonics: [0.58, 1.0, 0.92, 0.68, 0.46, 0.30, 0.18, 0.11, 0.065, 0.038, 0.022],
     formants: [
-      { freq: 1250, gain: 6.5, q: 2.2 },
-      { freq: 2700, gain: 4.0, q: 1.8 },
+      { freq: 1250, gain: 7.0, q: 2.2 },
+      { freq: 2850, gain: 5.0, q: 1.9 },
     ],
-    lowpassHz: 4200,
-    attackSec: 0.065,
-    releaseSec: 0.09,
-    vibratoRateHz: 5.2,
-    vibratoDepthCents: 3.0,
-    vibratoDelaySec: 0.4,
-    noiseAmp: 0.01,
-    noiseBandHz: 2600,
+    lowpassStartMult: 3.4,
+    lowpassHz: 4800,
+    attackSec: 0.048, // 起音較銳利清晰
+    releaseSec: 0.18,
+    vibratoRateHz: 5.4,
+    vibratoDepthPct: 0.0026,
+    vibratoDelaySec: 0.42,
+    ampVibratoDepth: 0.025,
+    noiseAmp: 0.011,
+    noiseSustainRatio: 0.15,
+    noiseBandHz: 2800,
     noiseQ: 2.0,
-    noiseDecaySec: 0.07,
-    outputScale: 0.30,
+    noiseDecaySec: 0.06,
+    tongueClickAmp: 0.032,
+    reverbWet: 0.20,
+    outputScale: 0.29,
   },
 
-  // 薩克斯風：圓錐單簧銅管身——豐富泛音＋溫暖銅管共鳴（950Hz / 2100Hz）＋輕微顫音
+  // 薩克斯風：諧波豐富厚實、略帶沙啞簧片質感＋舌音起音＋持續段溫暖顫音
   sax: {
-    harmonics: [1.0, 0.8, 0.56, 0.38, 0.25, 0.15, 0.09, 0.05],
+    harmonics: [1.0, 0.84, 0.64, 0.48, 0.34, 0.23, 0.15, 0.095, 0.06, 0.036, 0.02],
     formants: [
-      { freq: 950, gain: 4.5, q: 1.4 },
-      { freq: 2100, gain: 3.5, q: 1.6 },
+      { freq: 820, gain: 5.0, q: 1.3 },
+      { freq: 1750, gain: 4.5, q: 1.5 },
+      { freq: 2900, gain: 2.5, q: 1.6 },
     ],
-    lowpassHz: 3200,
-    attackSec: 0.08,
-    releaseSec: 0.11,
-    vibratoRateHz: 4.9,
-    vibratoDepthCents: 4.0,
-    vibratoDelaySec: 0.36,
-    noiseAmp: 0.02,
-    noiseBandHz: 2200,
-    noiseQ: 1.5,
-    noiseDecaySec: 0.1,
-    outputScale: 0.34,
+    lowpassStartMult: 2.6,
+    lowpassHz: 3700,
+    attackSec: 0.06,
+    releaseSec: 0.23,
+    vibratoRateHz: 5.1,
+    vibratoDepthPct: 0.0040,
+    vibratoDelaySec: 0.34,
+    ampVibratoDepth: 0.032,
+    noiseAmp: 0.024,
+    noiseSustainRatio: 0.32, // 略帶沙啞簧片氣流質感
+    noiseBandHz: 1950,
+    noiseQ: 1.4,
+    noiseDecaySec: 0.10,
+    tongueClickAmp: 0.028, // 舌音起音
+    reverbWet: 0.21,
+    outputScale: 0.33,
   },
 };
 
@@ -156,13 +201,14 @@ export class AudioEngine {
     this.timeBuffer = null;
     this.isListening = false;
 
-    // 參考音合成節點與雜訊緩衝
+    // 參考音合成節點、雜訊與木質殘響緩衝
     this.refNodes = null;
     this.refTimer = null;
     this.refResumeTimer = null;
     this.isPlayingRef = false;
     this.playingStringId = null;
     this.noiseBuffer = null;
+    this.reverbBuffer = null;
 
     // 螢幕不熄 Wake Lock
     this.wakeLock = null;
@@ -242,7 +288,6 @@ export class AudioEngine {
 
     this.sourceNode = this.audioCtx.createMediaStreamSource(this.stream);
     this.analyser = this.audioCtx.createAnalyser();
-    // 4096 @ 48kHz 可穩定偵測至大提琴 C2 (65.4Hz / 55Hz 下限)；高取樣率自動升級 8192
     this.analyser.fftSize = this.audioCtx.sampleRate > 50000 ? 8192 : 4096;
     this.analyser.smoothingTimeConstant = 0;
 
@@ -305,7 +350,7 @@ export class AudioEngine {
   }
 
   /**
-   * 建立 1 秒可循環白雜訊緩衝（供長笛氣聲與弓弦／簧片起音瞬態使用）
+   * 建立 1 秒可循環白雜訊緩衝（供弓毛摩擦聲、長笛氣聲與舌音瞬態使用）
    */
   getNoiseBuffer(ctx) {
     if (this.noiseBuffer && this.noiseBuffer.sampleRate === ctx.sampleRate) {
@@ -322,8 +367,34 @@ export class AudioEngine {
   }
 
   /**
-   * 依所選樂器播放真實聲學模擬參考音（PeriodicWave 泛音列＋共鳴峰濾波＋氣息／弓音＋自然顫音）
-   * 播放時 isPlayingRef = true，供主迴圈自動暫停辨識避免喇叭回授誤判
+   * 程式生成 0.65 秒溫暖木質琴房／小型音樂廳立體聲殘響脈衝（免外部音檔、完全離線）
+   */
+  getRoomReverbBuffer(ctx) {
+    if (this.reverbBuffer && this.reverbBuffer.sampleRate === ctx.sampleRate) {
+      return this.reverbBuffer;
+    }
+    const durationSec = 0.65;
+    const len = Math.floor(ctx.sampleRate * durationSec);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / len;
+        // 早期反射＋平滑指數衰減，並以一階低通濾除刺耳高頻
+        const decay = Math.pow(1 - t, 2.8);
+        const white = Math.random() * 2 - 1;
+        lp = lp * 0.72 + white * 0.28;
+        data[i] = lp * decay * 0.65;
+      }
+    }
+    this.reverbBuffer = buf;
+    return buf;
+  }
+
+  /**
+   * 播放高擬真樂器參考音（播放時自動暫停麥克風辨識，避免喇叭回授誤判）
    */
   async playReferenceTone(stringId, freqHz, { durationSec = 3, volume = 0.65, timbre = 'violin', onEnded } = {}) {
     await this.ensureAudioContext();
@@ -333,20 +404,42 @@ export class AudioEngine {
     const now = ctx.currentTime;
     const profile = INSTRUMENT_SYNTH_PROFILES[timbre] || INSTRUMENT_SYNTH_PROFILES.violin;
 
-    // 1. 建立主輸出音量與包絡線
+    // 1. 主輸出匯流排（乾訊號＋木質琴房殘響並聯）
     const masterGain = ctx.createGain();
     const peakGain = Math.max(0.02, Math.min(0.48, volume * profile.outputScale));
     masterGain.gain.setValueAtTime(0.0001, now);
     masterGain.gain.exponentialRampToValueAtTime(peakGain, now + profile.attackSec);
-    masterGain.connect(ctx.destination);
 
-    // 2. 建立樂器共鳴峰（Formants）與低通濾波鏈
+    const dryGain = ctx.createGain();
+    dryGain.gain.setValueAtTime(1 - profile.reverbWet, now);
+    masterGain.connect(dryGain);
+    dryGain.connect(ctx.destination);
+
+    // 柔和木質空間殘響，消除乾澀電子感
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this.getRoomReverbBuffer(ctx);
+    const wetGain = ctx.createGain();
+    wetGain.gain.setValueAtTime(profile.reverbWet, now);
+    masterGain.connect(convolver);
+    convolver.connect(wetGain);
+    wetGain.connect(ctx.destination);
+
+    // 2. 動態低通濾波（起音時高頻由暖轉亮，模擬弓咬弦或氣流建立）
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.setValueAtTime(Math.min(ctx.sampleRate * 0.42, profile.lowpassHz), now);
-    lowpass.Q.setValueAtTime(0.7, now);
-    lowpass.connect(masterGain);
+    const maxLp = Math.min(ctx.sampleRate * 0.42, profile.lowpassHz);
+    const startLp = Math.min(maxLp, Math.max(550, freqHz * profile.lowpassStartMult));
+    lowpass.frequency.setValueAtTime(startLp, now);
+    lowpass.frequency.exponentialRampToValueAtTime(maxLp, now + profile.attackSec * 1.35);
+    lowpass.Q.setValueAtTime(0.75, now);
 
+    // 振幅微調節點（供柔和氣息／弓壓震幅微動）
+    const ampModGain = ctx.createGain();
+    ampModGain.gain.setValueAtTime(1.0, now);
+    lowpass.connect(ampModGain);
+    ampModGain.connect(masterGain);
+
+    // 3. 三段樂器琴身／管身共鳴峰（Formants）
     let chainHead = lowpass;
     for (const f of profile.formants) {
       const peak = ctx.createBiquadFilter();
@@ -358,7 +451,7 @@ export class AudioEngine {
       chainHead = peak;
     }
 
-    // 3. 使用 PeriodicWave 建立該樂器精確泛音光譜（避免反鋸齒與相位雜訊）
+    // 4. 多諧波 PeriodicWave 主振盪器
     const real = new Float32Array(profile.harmonics.length + 1);
     const imag = new Float32Array(profile.harmonics.length + 1);
     for (let i = 0; i < profile.harmonics.length; i++) {
@@ -373,26 +466,38 @@ export class AudioEngine {
 
     const stoppableNodes = [osc];
 
-    // 4. 自然延遲顫音（Vibrato，僅弦樂／長笛／雙簧管／薩克斯風啟用，單簧管保持直音）
-    if (profile.vibratoRateHz > 0 && profile.vibratoDepthCents > 0) {
+    // 5. 持續段自然延遲顫音（Vibrato 5–6Hz、±0.4–0.5% 頻率＋輕微振幅起伏）
+    if (profile.vibratoRateHz > 0 && profile.vibratoDepthPct > 0) {
       const lfo = ctx.createOscillator();
-      const lfoGain = ctx.createGain();
       lfo.type = 'sine';
       lfo.frequency.setValueAtTime(profile.vibratoRateHz, now);
 
-      // 轉換 cents 為 Hz 振幅：df = f * (2^(cents/1200) - 1)
-      const depthHz = freqHz * (Math.pow(2, profile.vibratoDepthCents / 1200) - 1);
-      lfoGain.gain.setValueAtTime(0.0001, now);
-      lfoGain.gain.setValueAtTime(0.0001, now + profile.vibratoDelaySec);
-      lfoGain.gain.linearRampToValueAtTime(depthHz, now + profile.vibratoDelaySec + 0.35);
+      const pitchLfoGain = ctx.createGain();
+      const depthHz = freqHz * profile.vibratoDepthPct;
+      pitchLfoGain.gain.setValueAtTime(0.0001, now);
+      pitchLfoGain.gain.setValueAtTime(0.0001, now + profile.vibratoDelaySec);
+      pitchLfoGain.gain.linearRampToValueAtTime(depthHz, now + profile.vibratoDelaySec + 0.32);
 
-      lfo.connect(lfoGain);
-      lfoGain.connect(osc.frequency);
+      lfo.connect(pitchLfoGain);
+      pitchLfoGain.connect(osc.frequency);
+
+      if (profile.ampVibratoDepth > 0) {
+        const ampLfoGain = ctx.createGain();
+        ampLfoGain.gain.setValueAtTime(0.0001, now);
+        ampLfoGain.gain.setValueAtTime(0.0001, now + profile.vibratoDelaySec);
+        ampLfoGain.gain.linearRampToValueAtTime(
+          profile.ampVibratoDepth,
+          now + profile.vibratoDelaySec + 0.32
+        );
+        lfo.connect(ampLfoGain);
+        ampLfoGain.connect(ampModGain.gain);
+      }
+
       lfo.start(now);
       stoppableNodes.push(lfo);
     }
 
-    // 5. 氣息聲（長笛持續柔和氣流）或弓弦／簧片起音瞬態
+    // 6. 弓毛摩擦聲（提琴）或吹口氣息噪聲（長笛／薩克斯風）
     if (profile.noiseAmp > 0) {
       const noiseSrc = ctx.createBufferSource();
       noiseSrc.buffer = this.getNoiseBuffer(ctx);
@@ -402,18 +507,18 @@ export class AudioEngine {
       noiseFilter.type = 'bandpass';
       const bandFreq = profile.noiseBandHz > 0
         ? profile.noiseBandHz
-        : Math.min(4800, Math.max(900, freqHz * 2.2));
+        : Math.min(4800, Math.max(950, freqHz * 2.2));
       noiseFilter.frequency.setValueAtTime(bandFreq, now);
       noiseFilter.Q.setValueAtTime(profile.noiseQ, now);
 
       const noiseGain = ctx.createGain();
       noiseGain.gain.setValueAtTime(0.0001, now);
-      noiseGain.gain.linearRampToValueAtTime(profile.noiseAmp, now + Math.min(0.04, profile.attackSec));
+      noiseGain.gain.linearRampToValueAtTime(profile.noiseAmp, now + Math.min(0.045, profile.attackSec));
 
       if (profile.noiseDecaySec > 0) {
-        // 起音瞬態後衰減，保留細微弓弦摩擦質感
+        const sustainLevel = Math.max(0.001, profile.noiseAmp * profile.noiseSustainRatio);
         noiseGain.gain.exponentialRampToValueAtTime(
-          Math.max(0.001, profile.noiseAmp * 0.16),
+          sustainLevel,
           now + profile.attackSec + profile.noiseDecaySec
         );
       }
@@ -423,6 +528,27 @@ export class AudioEngine {
       noiseGain.connect(masterGain);
       noiseSrc.start(now);
       stoppableNodes.push(noiseSrc);
+    }
+
+    // 7. 木管舌音起音瞬態（單簧管／雙簧管／薩克斯風／長笛）
+    if (profile.tongueClickAmp > 0) {
+      const clickSrc = ctx.createBufferSource();
+      clickSrc.buffer = this.getNoiseBuffer(ctx);
+
+      const clickFilter = ctx.createBiquadFilter();
+      clickFilter.type = 'bandpass';
+      clickFilter.frequency.setValueAtTime(Math.min(3200, Math.max(900, freqHz * 2.6)), now);
+      clickFilter.Q.setValueAtTime(2.0, now);
+
+      const clickGain = ctx.createGain();
+      clickGain.gain.setValueAtTime(profile.tongueClickAmp, now);
+      clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.032);
+
+      clickSrc.connect(clickFilter);
+      clickFilter.connect(clickGain);
+      clickGain.connect(masterGain);
+      clickSrc.start(now);
+      clickSrc.stop(now + 0.04);
     }
 
     osc.start(now);
@@ -457,7 +583,7 @@ export class AudioEngine {
   }
 
   /**
-   * 停止參考音（含自然淡出與 180ms 尾音保護，避免餘音觸發麥克風誤判）
+   * 停止參考音（自然衰減不硬切，並保留尾音保護避免麥克風誤判）
    */
   stopReferenceTone(immediate = false) {
     if (this.refTimer) {
@@ -475,13 +601,13 @@ export class AudioEngine {
 
     if (nodes && this.audioCtx) {
       const now = this.audioCtx.currentTime;
-      const release = immediate ? 0.03 : (nodes.releaseSec || 0.1);
+      const release = immediate ? 0.035 : (nodes.releaseSec || 0.22);
       try {
         nodes.masterGain.gain.cancelScheduledValues(now);
         nodes.masterGain.gain.setValueAtTime(Math.max(0.0001, nodes.masterGain.gain.value), now);
         nodes.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + release);
         for (const n of nodes.stoppableNodes) {
-          n.stop(now + release + 0.03);
+          n.stop(now + release + 0.04);
         }
       } catch {
         // ignore
@@ -494,10 +620,11 @@ export class AudioEngine {
     if (immediate) {
       this.isPlayingRef = false;
     } else {
+      const tailMs = Math.round(((nodes?.releaseSec || 0.22) + 0.12) * 1000);
       this.refResumeTimer = window.setTimeout(() => {
         this.isPlayingRef = false;
         this.refResumeTimer = null;
-      }, 180);
+      }, tailMs);
     }
   }
 
